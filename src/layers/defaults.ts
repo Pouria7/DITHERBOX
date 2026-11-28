@@ -1,0 +1,252 @@
+import { getEffectDefinition } from '../effects/registry';
+import type { EffectInstance, ParamValue } from '../effects/types';
+import { getDefaultParams } from '../effects/uniformBinder';
+import type {
+  AdjustmentLayer,
+  GeneratorKind,
+  GeneratorLayer,
+  GroupLayer,
+  ImageLayer,
+  Layer,
+  ProjectData,
+  ShapeKind,
+  ShapeLayer,
+  TextLayer,
+  Transform2D,
+} from '../types/project';
+import { GENERATOR_META } from './generatorSchema';
+
+let uidCounter = 1;
+export function nextId(prefix = 'id'): string {
+  const rnd = Math.random().toString(36).slice(2, 6);
+  return `${prefix}-${Date.now().toString(36)}-${(uidCounter++).toString(36)}-${rnd}`;
+}
+
+export function defaultTransform(): Transform2D {
+  return { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 };
+}
+
+export function createEffectInstance(
+  effectId: string,
+  overrides?: Record<string, ParamValue>
+): EffectInstance {
+  const def = getEffectDefinition(effectId);
+  const defaults = def ? getDefaultParams(def.params) : {};
+  return {
+    id: nextId('fx'),
+    effectId,
+    enabled: true,
+    params: { ...defaults, ...(overrides ?? {}) },
+    animations: {},
+  };
+}
+
+export function createGeneratorLayer(
+  generatorKind: GeneratorKind = 'rings',
+  overrides?: Record<string, ParamValue>,
+  name?: string
+): GeneratorLayer {
+  const meta = GENERATOR_META[generatorKind];
+  const defaults = getDefaultParams(meta.params);
+  return {
+    id: nextId('lyr'),
+    name: name ?? meta.name,
+    kind: 'generator',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    transform: defaultTransform(),
+    effects: [],
+    generatorKind,
+    generatorParams: { ...defaults, ...(overrides ?? {}) },
+  };
+}
+
+export function createTextLayer(overrides?: Partial<TextLayer>): TextLayer {
+  return {
+    id: nextId('lyr'),
+    name: overrides?.name ?? 'Text Layer',
+    kind: 'text',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    transform: defaultTransform(),
+    effects: [],
+    text: 'DITHER\nPRESS',
+    fontFamily: 'Anton',
+    fontSize: 160,
+    fontWeight: 400,
+    letterSpacing: 2,
+    lineHeight: 0.94,
+    align: 'left',
+    color: '#111111',
+    italic: false,
+    uppercase: false,
+    maxWidth: 0,
+    strokeColor: '#ECE6D8',
+    strokeWidth: 0,
+    ...overrides,
+  };
+}
+
+export function createImageLayer(
+  dataUrl: string,
+  fileName: string,
+  naturalWidth: number,
+  naturalHeight: number,
+  overrides?: Partial<ImageLayer>
+): ImageLayer {
+  return {
+    id: nextId('lyr'),
+    name: overrides?.name ?? (fileName || 'Image Layer'),
+    kind: 'image',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    transform: defaultTransform(),
+    effects: [],
+    dataUrl,
+    fileName,
+    naturalWidth,
+    naturalHeight,
+    fitMode: 'contain',
+    ...overrides,
+  };
+}
+
+export function createShapeLayer(
+  shapeKind: ShapeKind = 'ellipse',
+  overrides?: Partial<ShapeLayer>
+): ShapeLayer {
+  const labels: Record<ShapeKind, string> = {
+    rect: 'Rectangle',
+    ellipse: 'Circle / Ellipse',
+    line: 'Rule Line',
+    polygon: 'Polygon',
+    star: 'Starburst',
+  };
+  return {
+    id: nextId('lyr'),
+    name: overrides?.name ?? labels[shapeKind],
+    kind: 'shape',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    transform: defaultTransform(),
+    effects: [],
+    shapeKind,
+    fillColor: '#FF5CC8',
+    strokeColor: '#111111',
+    strokeWidth: 0,
+    width: 480,
+    height: 480,
+    cornerRadius: 0,
+    sides: shapeKind === 'star' ? 8 : 6,
+    innerRadius: 0.45,
+    ...overrides,
+  };
+}
+
+export function createAdjustmentLayer(name = 'Adjustment FX'): AdjustmentLayer {
+  return {
+    id: nextId('lyr'),
+    name,
+    kind: 'adjustment',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    transform: defaultTransform(),
+    effects: [],
+  };
+}
+
+export function createGroupLayer(name = 'Group', children: Layer[] = []): GroupLayer {
+  return {
+    id: nextId('grp'),
+    name,
+    kind: 'group',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    transform: defaultTransform(),
+    effects: [],
+    children,
+    expanded: true,
+  };
+}
+
+export function createStarterProject(): ProjectData {
+  const heroWord = createTextLayer({
+    name: 'SUBSONIC Title',
+    text: 'SUBSONIC',
+    fontFamily: 'Anton',
+    fontSize: 224,
+    fontWeight: 400,
+    letterSpacing: -2,
+    lineHeight: 0.88,
+    align: 'left',
+    maxWidth: 970,
+    color: '#111111',
+    transform: { x: 0, y: 495, scaleX: 1, scaleY: 1, rotation: 0 },
+  });
+
+  const metaStrip = createTextLayer({
+    name: 'Issue Header',
+    text: 'STEREO PRESS // VOL. 09 — ANALOG FREQUENCIES',
+    fontFamily: 'JetBrains Mono',
+    fontSize: 19,
+    fontWeight: 700,
+    letterSpacing: 3.5,
+    lineHeight: 1.2,
+    align: 'left',
+    maxWidth: 970,
+    color: '#111111',
+    transform: { x: 0, y: -600, scaleX: 1, scaleY: 1, rotation: 0 },
+  });
+
+  const rings = createGeneratorLayer(
+    'rings',
+    {
+      center: { x: 0.54, y: 0.39 },
+      count: 5.5,
+      softness: 0.92,
+      falloff: 0.68,
+      speed: 0,
+      colorA: '#000000',
+      colorB: '#FFFFFF',
+    },
+    'Radial Rings'
+  );
+  rings.effects = [
+    createEffectInstance('bayer-dither', {
+      matrixSize: 8,
+      pixelSize: 5,
+      mode: 0,
+      levels: 2,
+      spread: 1.0,
+      bias: -0.02,
+      shadowColor: '#2A0829',
+      highlightColor: '#FF86EB',
+    }),
+  ];
+
+  const basePink = createGeneratorLayer('solid', { color: '#FF86EB' }, 'Orchid Pink Base');
+
+  return {
+    version: 1,
+    id: nextId('proj'),
+    name: 'Dithered Radial Poster',
+    width: 1080,
+    height: 1350,
+    backgroundColor: '#FF86EB',
+    transparentBackground: false,
+    layers: [heroWord, metaStrip, rings, basePink],
+    globalEffects: [],
+  };
+}

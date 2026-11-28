@@ -1,0 +1,416 @@
+@layer reset, base, theme, components, utilities;
+
+@layer reset {
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+  }
+
+  html, body, div, span, header, footer, main, aside, nav, section, article,
+  dialog, form, fieldset, button, input, select, textarea, label, ul, ol, li,
+  h1, h2, h3, h4, p, figure, canvas, svg {
+    box-sizing: border-box;
+  }
+
+  h1, h2, h3, h4, p, ul, ol, figure, blockquote {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul, ol {
+    list-style: none;
+  }
+
+  button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  canvas, img, svg {
+    display: block;
+  }
+}
+
+@layer theme {
+  :root {
+    color-scheme: light dark;
+
+    /* Brutalist Print-Shop / Risograph Tokens */
+    --paper-light: #ECE6D8;
+    --elevated-light: #F7F2E7;
+    --recessed-light: #DCD4C2;
+    --ink-light: #111111;
+    --ink-muted-light: #4D473D;
+
+    --paper-dark: #141413;
+    --elevated-dark: #1E1E1C;
+    --recessed-dark: #0C0C0B;
+    --ink-dark: #ECE6D8;
+    --ink-muted-dark: #ABA394;
+
+    /* Fallback defaults (light) */
+    --bg-paper: var(--paper-light);
+    --bg-elevated: var(--elevated-light);
+    --bg-recessed: var(--recessed-light);
+    --ink: var(--ink-light);
+    --ink-muted: var(--ink-muted-light);
+
+    @media (prefers-color-scheme: dark) {
+      --bg-paper: var(--paper-dark);
+      --bg-elevated: var(--elevated-dark);
+      --bg-recessed: var(--recessed-dark);
+      --ink: var(--ink-dark);
+      --ink-muted: var(--ink-muted-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --bg-paper: light-dark(var(--paper-light), var(--paper-dark));
+      --bg-elevated: light-dark(var(--elevated-light), var(--elevated-dark));
+      --bg-recessed: light-dark(var(--recessed-light), var(--recessed-dark));
+      --ink: light-dark(var(--ink-light), var(--ink-dark));
+      --ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+    }
+
+    /* Single loud accent + small safety orange CTA accent */
+    --accent-pink: #FF5CC8;
+    --accent-orange: #FF6A1A;
+    --accent-ink: #111111;
+
+    /* Stage is always dark print-bed ink */
+    --stage-bg: #1A1A1A;
+    --stage-dot: #262624;
+
+    --border-w: 1.5px;
+    --border: var(--border-w) solid var(--ink);
+    --shadow-hard: 4px 4px 0 var(--ink);
+    --shadow-sm: 2px 2px 0 var(--ink);
+    --radius: 2px;
+
+    --font-display: 'Archivo Narrow', 'Anton', sans-serif;
+    --font-poster: 'Anton', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --motion-step: 90ms steps(2, end);
+
+    --scrollbar-track: var(--bg-recessed);
+    --scrollbar-thumb: var(--ink-muted);
+
+    accent-color: var(--accent-pink);
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+      --bg-paper: var(--paper-dark);
+      --bg-elevated: var(--elevated-dark);
+      --bg-recessed: var(--recessed-dark);
+      --ink: var(--ink-dark);
+      --ink-muted: var(--ink-muted-dark);
+    }
+
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+      --bg-paper: var(--paper-light);
+      --bg-elevated: var(--elevated-light);
+      --bg-recessed: var(--recessed-light);
+      --ink: var(--ink-light);
+      --ink-muted: var(--ink-muted-light);
+    }
+  }
+}
+
+@layer base {
+  html, body {
+    background-color: var(--bg-paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.35;
+    overflow: hidden;
+  }
+
+  #app {
+    block-size: 100dvh;
+    inline-size: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  :where(button, input, select, textarea, a, [tabindex]):focus-visible {
+    outline: 2.5px solid var(--accent-pink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent-pink);
+    color: var(--accent-ink);
+  }
+}
+
+@layer components {
+  .studio-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-block-size: 28px;
+    min-inline-size: 28px;
+    padding: 3px 9px;
+    background: var(--bg-elevated);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    white-space: nowrap;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform var(--motion-step), box-shadow var(--motion-step), background-color var(--motion-step);
+    }
+
+    &:is([aria-pressed="true"], .is-active) {
+      background: var(--accent-pink);
+      color: var(--accent-ink);
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    &.is-cta {
+      background: var(--accent-orange);
+      color: var(--accent-ink);
+      font-weight: 700;
+    }
+
+    &:is(:disabled, [aria-disabled="true"]) {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  }
+
+  @media (hover: hover) {
+    .studio-btn:not(:disabled):not([aria-disabled="true"]):hover {
+      background: var(--accent-pink);
+      color: var(--accent-ink);
+    }
+    .studio-btn.is-cta:not(:disabled):not([aria-disabled="true"]):hover {
+      background: var(--accent-pink);
+      color: var(--accent-ink);
+    }
+  }
+
+  .studio-btn:not(:disabled):not([aria-disabled="true"]):active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--ink);
+  }
+
+  .studio-input,
+  .studio-select,
+  .studio-textarea {
+    background: var(--bg-paper);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: var(--radius);
+    padding: 4px 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    min-block-size: 26px;
+  }
+
+  .section-label {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted);
+  }
+
+  .panel-scroll {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .panel-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border: 1px solid var(--ink);
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+  }
+
+  /* Native range slider styling (separate WebKit & Firefox rule blocks per guidance) */
+  .brutal-range {
+    --slider-track-size: 8px;
+    --slider-thumb-size: 14px;
+    --slider-track-color: var(--bg-recessed);
+    --slider-fill-color: var(--accent-pink);
+    --slider-thumb-color: var(--ink);
+    --slider-direction: to right;
+    --attr-min: 0;
+    --attr-max: 100;
+    --control-value: 50;
+    --slider-progress: calc(
+      (var(--control-value) - var(--attr-min)) / max(var(--attr-max) - var(--attr-min), 0.0001) * 100%
+    );
+
+    appearance: none;
+    inline-size: 100%;
+    block-size: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .brutal-range::-webkit-slider-runnable-track {
+    block-size: var(--slider-track-size);
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: linear-gradient(
+      var(--slider-direction),
+      var(--slider-fill-color) var(--slider-progress),
+      var(--slider-track-color) var(--slider-progress)
+    );
+  }
+
+  .brutal-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    margin-block-start: -4.5px;
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: var(--bg-elevated);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .brutal-range::-moz-range-track {
+    block-size: var(--slider-track-size);
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: var(--slider-track-color);
+  }
+
+  .brutal-range::-moz-range-progress {
+    block-size: var(--slider-track-size);
+    border: 1.5px solid var(--ink);
+    background: var(--slider-fill-color);
+  }
+
+  .brutal-range::-moz-range-thumb {
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: var(--bg-elevated);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  /* Custom checkbox styling */
+  .brutal-checkbox {
+    --icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='square' stroke-linejoin='miter'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    inline-size: 16px;
+    block-size: 16px;
+    margin: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: var(--bg-paper);
+    cursor: pointer;
+    flex-shrink: 0;
+
+    &::before {
+      content: "";
+      inline-size: 11px;
+      block-size: 11px;
+      background-color: var(--accent-ink);
+      mask: var(--icon-check) no-repeat center / contain;
+      scale: 0;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: scale 80ms steps(2, end);
+      }
+
+      @media (forced-colors: active) {
+        background-color: CanvasText;
+      }
+    }
+
+    &:checked {
+      background: var(--accent-pink);
+    }
+
+    &:checked::before {
+      scale: 1;
+    }
+  }
+
+  /* Native modal dialogs */
+  dialog.brutal-dialog {
+    margin: auto;
+    padding: 0;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--bg-paper);
+    color: var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    max-inline-size: min(92vw, 680px);
+    max-block-size: 88dvh;
+    overflow: hidden;
+  }
+
+  dialog.brutal-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.brutal-dialog::backdrop {
+    background: rgba(17, 17, 17, 0.72);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+}
+
+@layer utilities {
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .studio-btn,
+  dialog.brutal-dialog {
+    box-shadow: none;
+    border-color: ButtonText;
+  }
+  .studio-btn:is([aria-pressed="true"], .is-active) {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

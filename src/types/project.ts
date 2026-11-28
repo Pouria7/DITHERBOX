@@ -1,0 +1,169 @@
+import type { EffectInstance, ParamValue } from '../effects/types';
+
+export type BlendMode =
+  | 'normal'
+  | 'multiply'
+  | 'screen'
+  | 'overlay'
+  | 'darken'
+  | 'lighten'
+  | 'color-dodge'
+  | 'color-burn'
+  | 'hard-light'
+  | 'soft-light'
+  | 'difference'
+  | 'exclusion'
+  | 'hue'
+  | 'saturation'
+  | 'color'
+  | 'luminosity'
+  | 'add';
+
+export const BLEND_MODES: { value: BlendMode; label: string }[] = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'multiply', label: 'Multiply' },
+  { value: 'screen', label: 'Screen' },
+  { value: 'overlay', label: 'Overlay' },
+  { value: 'add', label: 'Add (Linear Dodge)' },
+  { value: 'darken', label: 'Darken' },
+  { value: 'lighten', label: 'Lighten' },
+  { value: 'color-dodge', label: 'Color Dodge' },
+  { value: 'color-burn', label: 'Color Burn' },
+  { value: 'hard-light', label: 'Hard Light' },
+  { value: 'soft-light', label: 'Soft Light' },
+  { value: 'difference', label: 'Difference' },
+  { value: 'exclusion', label: 'Exclusion' },
+  { value: 'hue', label: 'Hue' },
+  { value: 'saturation', label: 'Saturation' },
+  { value: 'color', label: 'Color' },
+  { value: 'luminosity', label: 'Luminosity' },
+];
+
+export type GeneratorKind =
+  | 'solid'
+  | 'linear-gradient'
+  | 'radial-gradient'
+  | 'conic-gradient'
+  | 'spiral-gradient'
+  | 'noise'
+  | 'stripes'
+  | 'checker'
+  | 'grid'
+  | 'dots'
+  | 'rings'
+  | 'waves'
+  | 'truchet'
+  | 'voronoi'
+  | 'plasma'
+  | 'flow-field';
+
+export type ShapeKind = 'rect' | 'ellipse' | 'line' | 'polygon' | 'star';
+
+export interface Transform2D {
+  /** Offset X in document pixels from canvas center */
+  x: number;
+  /** Offset Y in document pixels from canvas center (positive = down) */
+  y: number;
+  scaleX: number;
+  scaleY: number;
+  /** Rotation in degrees clockwise */
+  rotation: number;
+}
+
+export interface MaskConfig {
+  enabled: boolean;
+  sourceType: 'layer' | 'generator';
+  sourceLayerId?: string;
+  generatorKind?: GeneratorKind;
+  generatorParams?: Record<string, ParamValue>;
+  invert: boolean;
+  feather: number;
+}
+
+export interface BaseLayer {
+  id: string;
+  name: string;
+  visible: boolean;
+  locked: boolean;
+  opacity: number; // 0..1
+  blendMode: BlendMode;
+  transform: Transform2D;
+  mask?: MaskConfig;
+  effects: EffectInstance[];
+}
+
+export interface GeneratorLayer extends BaseLayer {
+  kind: 'generator';
+  generatorKind: GeneratorKind;
+  generatorParams: Record<string, ParamValue>;
+}
+
+export interface TextLayer extends BaseLayer {
+  kind: 'text';
+  text: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  letterSpacing: number;
+  lineHeight: number;
+  align: 'left' | 'center' | 'right';
+  color: string;
+  italic: boolean;
+  uppercase: boolean;
+  maxWidth: number; // 0 = auto single-line/explicit line breaks, >0 = wrap width in px
+  strokeColor: string;
+  strokeWidth: number;
+}
+
+export interface ImageLayer extends BaseLayer {
+  kind: 'image';
+  dataUrl: string;
+  fileName: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  fitMode: 'contain' | 'cover' | 'stretch' | 'original';
+}
+
+export interface ShapeLayer extends BaseLayer {
+  kind: 'shape';
+  shapeKind: ShapeKind;
+  fillColor: string;
+  strokeColor: string;
+  strokeWidth: number;
+  width: number;
+  height: number;
+  cornerRadius: number;
+  sides: number;
+  innerRadius: number; // 0.1..0.95 for star
+}
+
+export interface AdjustmentLayer extends BaseLayer {
+  kind: 'adjustment';
+}
+
+export interface GroupLayer extends BaseLayer {
+  kind: 'group';
+  children: Layer[];
+  expanded: boolean;
+}
+
+export type Layer =
+  | GeneratorLayer
+  | TextLayer
+  | ImageLayer
+  | ShapeLayer
+  | AdjustmentLayer
+  | GroupLayer;
+
+export interface ProjectData {
+  version: number;
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  backgroundColor: string;
+  transparentBackground: boolean;
+  /** Ordered top-to-bottom (layers[0] is rendered last / on top) */
+  layers: Layer[];
+  globalEffects: EffectInstance[];
+}
