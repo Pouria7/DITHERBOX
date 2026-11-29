@@ -18,6 +18,9 @@
   import GalleryModal from './ui/modals/GalleryModal.svelte';
   import NewProjectModal from './ui/modals/NewProjectModal.svelte';
   import ShortcutsModal from './ui/modals/ShortcutsModal.svelte';
+  import AboutModal from './ui/modals/AboutModal.svelte';
+  import McpOverlay from './ui/McpOverlay.svelte';
+  import { createStudioMcpBridge } from './utils/mcpBridge';
   import { handleAppKeyDown } from './utils/shortcuts';
   import { loadAutosaveProject, saveAutosaveProject } from './utils/storage';
 
@@ -44,6 +47,11 @@
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (ui.mcpBusy) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       handleAppKeyDown(e, {
         undo: () => project.undo(),
         redo: () => project.redo(),
@@ -77,9 +85,11 @@
       });
     };
 
+    const disposeMcp = createStudioMcpBridge(() => engine);
     window.addEventListener('keydown', onKeyDown);
     return () => {
       unlistenTheme();
+      disposeMcp();
       window.removeEventListener('keydown', onKeyDown);
       if (autosaveTimer) clearTimeout(autosaveTimer);
     };
@@ -162,6 +172,8 @@
 <CustomSizeModal />
 <NewProjectModal />
 <GalleryModal {engine} />
+<AboutModal />
+<McpOverlay />
 
 <p class="visually-hidden" role="status" aria-live="polite">{ui.liveAnnouncement}</p>
 

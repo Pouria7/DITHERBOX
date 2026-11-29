@@ -287,6 +287,14 @@
       </button>
       <button
         type="button"
+        class="studio-btn"
+        onclick={() => ui.openAboutModal?.()}
+        title="About DITHERBOX & GitHub"
+      >
+        ABOUT
+      </button>
+      <button
+        type="button"
         class="studio-btn is-cta"
         onclick={() => ui.openExportModal?.()}
         title="Export PNG / JPG / WebP / GIF / WebM (Ctrl+E)"

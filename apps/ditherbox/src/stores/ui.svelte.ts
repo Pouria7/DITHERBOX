@@ -50,6 +50,14 @@ class UiStore {
   openCustomSizeModal = $state<(() => void) | null>(null);
   openNewProjectModal = $state<(() => void) | null>(null);
   openGalleryModal = $state<(() => void) | null>(null);
+  openAboutModal = $state<(() => void) | null>(null);
+
+  // Local MCP WebSocket bridge state
+  mcpStatus = $state<'disconnected' | 'active' | 'standby'>('disconnected');
+  mcpBusy = $state(false);
+  mcpOperation = $state('');
+  mcpTabCount = $state(0);
+  claimMcpControl = $state<(() => void) | null>(null);
 
   get resolvedScheme(): 'light' | 'dark' {
     if (this.schemePref === 'light' || this.schemePref === 'dark') {

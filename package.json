@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter ditherbox-app dev",
-    "build": "pnpm --filter @ditherbox/engine build && pnpm --filter ditherbox-app build",
-    "check": "pnpm --filter @ditherbox/engine check && pnpm --filter ditherbox-app check",
+    "build": "pnpm --filter @ditherbox/engine build && pnpm --filter ditherbox-mcp build && pnpm --filter ditherbox-app build",
+    "check": "pnpm --filter @ditherbox/engine check && pnpm --filter ditherbox-mcp check && pnpm --filter ditherbox-app check",
     "test": "vitest",
     "lint": "eslint packages/engine/src"
   },

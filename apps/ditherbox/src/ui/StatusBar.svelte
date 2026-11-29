@@ -39,6 +39,24 @@
   </div>
 
   <div class="stat-right">
+    {#if ui.mcpStatus === 'active'}
+      <span
+        class="mcp-status-pill is-active"
+        class:is-busy={ui.mcpBusy}
+        title="This tab is controlled by local DITHERBOX MCP"
+      >
+        {ui.mcpBusy ? '⚡ MCP WORKING' : '🤖 MCP ACTIVE'}{ui.mcpTabCount > 1 ? ` (1/${ui.mcpTabCount})` : ''}
+      </span>
+    {:else if ui.mcpStatus === 'standby'}
+      <button
+        type="button"
+        class="stat-btn mcp-standby-btn"
+        onclick={() => ui.claimMcpControl?.()}
+        title="Another tab is active for MCP. Click to switch MCP control to this tab."
+      >
+        MCP STANDBY
+      </button>
+    {/if}
     {#if onRunShaderTest}
       <button type="button" class="stat-btn" onclick={triggerShaderTest}>
         {shaderDiag ?? 'TEST SHADERS'}
@@ -98,5 +116,31 @@
     overflow: hidden;
     text-overflow: ellipsis;
     max-inline-size: 300px;
+  }
+
+  .mcp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border: 1px solid var(--ink);
+    background: var(--bg-elevated);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &.is-active {
+      background: var(--accent-pink);
+      color: var(--accent-ink);
+    }
+
+    &.is-busy {
+      background: var(--accent-orange);
+      color: var(--accent-ink);
+    }
+  }
+
+  .mcp-standby-btn {
+    color: var(--ink-muted);
+    border-style: dashed;
   }
 </style>
