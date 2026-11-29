@@ -8,6 +8,8 @@ import type {
   GroupLayer,
   ImageLayer,
   Layer,
+  MaskConfig,
+  MaskShapeConfig,
   ProjectData,
   ShapeKind,
   ShapeLayer,
@@ -24,6 +26,32 @@ export function nextId(prefix = 'id'): string {
 
 export function defaultTransform(): Transform2D {
   return { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 };
+}
+
+export function createDefaultMaskShape(): MaskShapeConfig {
+  return {
+    shapeKind: 'ellipse',
+    width: 640,
+    height: 640,
+    cornerRadius: 0,
+    sides: 6,
+    innerRadius: 0.45,
+    transform: defaultTransform(),
+  };
+}
+
+export function createDefaultMask(
+  sourceType: MaskConfig['sourceType'] = 'shape'
+): MaskConfig {
+  return {
+    enabled: true,
+    sourceType,
+    shape: createDefaultMaskShape(),
+    generatorKind: 'radial-gradient',
+    generatorParams: getDefaultParams(GENERATOR_META['radial-gradient'].params),
+    invert: false,
+    feather: 0,
+  };
 }
 
 export function createEffectInstance(
@@ -178,6 +206,52 @@ export function createGroupLayer(name = 'Group', children: Layer[] = []): GroupL
     effects: [],
     children,
     expanded: true,
+  };
+}
+
+export function createMaskGroupLayer(name = 'Mask Group'): GroupLayer {
+  const maskShape = createShapeLayer('ellipse', {
+    name: 'Mask Shape',
+    fillColor: '#FFFFFF',
+    strokeWidth: 0,
+    width: 640,
+    height: 640,
+  });
+  return {
+    id: nextId('grp'),
+    name,
+    kind: 'group',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    transform: defaultTransform(),
+    effects: [],
+    children: [maskShape],
+    expanded: true,
+    maskGroup: true,
+    maskChannel: 'alpha',
+    maskInvert: false,
+    maskFeather: 0,
+    showMaskLayer: false,
+  };
+}
+
+export function createBlankProject(
+  width = 1080,
+  height = 1350,
+  transparentBackground = false
+): ProjectData {
+  return {
+    version: 1,
+    id: nextId('proj'),
+    name: 'Untitled Project',
+    width: Math.max(64, Math.min(4096, Math.round(width))),
+    height: Math.max(64, Math.min(4096, Math.round(height))),
+    backgroundColor: '#111111',
+    transparentBackground,
+    layers: [],
+    globalEffects: [],
   };
 }
 

@@ -3,7 +3,15 @@
   import { getDefaultParams } from '../effects/uniformBinder';
   import { project } from '../stores/project.svelte';
   import { ui } from '../stores/ui.svelte';
-  import { BLEND_MODES, type BlendMode, type GeneratorKind, type ImageLayer, type ShapeKind, type ShapeLayer, type TextLayer } from '../types/project';
+  import {
+    BLEND_MODES,
+    type BlendMode,
+    type GeneratorKind,
+    type ImageLayer,
+    type ShapeKind,
+    type ShapeLayer,
+    type TextLayer,
+  } from '../types/project';
   import EffectStack from './EffectStack.svelte';
   import ColorControl from './controls/ColorControl.svelte';
   import ParamControl from './controls/ParamControl.svelte';
@@ -99,24 +107,6 @@
       img.src = dataUrl;
     };
     reader.readAsDataURL(file);
-  }
-
-  function toggleMask(): void {
-    if (!layer) return;
-    project.commit(() => {
-      if (!layer.mask) {
-        layer.mask = {
-          enabled: true,
-          sourceType: 'generator',
-          generatorKind: 'radial-gradient',
-          generatorParams: getDefaultParams(GENERATOR_META['radial-gradient'].params),
-          invert: false,
-          feather: 0,
-        };
-      } else {
-        layer.mask.enabled = !layer.mask.enabled;
-      }
-    });
   }
 </script>
 
@@ -613,102 +603,160 @@
               onchange={replaceImageFile}
             />
           </div>
-        {/if}
-
-        <!-- Optional Luminance Mask -->
-        <div class="insp-section">
-          <div class="section-row">
-            <span class="section-label">LUMINANCE MASK</span>
-            <button
-              type="button"
-              class="mini-reset"
-              aria-pressed={Boolean(layer.mask?.enabled)}
-              onclick={toggleMask}
-            >
-              {layer.mask?.enabled ? 'ON' : 'OFF'}
-            </button>
-          </div>
-          {#if layer.mask?.enabled}
-            <div class="mask-box">
-              <div class="field-row">
-                <label for="mask-src-type" class="field-label">Source</label>
-                <select
-                  id="mask-src-type"
-                  class="studio-select"
-                  value={layer.mask.sourceType}
-                  onchange={(e) =>
-                    project.commit(() => {
-                      if (!layer?.mask) return;
-                      layer.mask.sourceType = (e.currentTarget as HTMLSelectElement).value as 'layer' | 'generator';
-                    })}
-                >
-                  <option value="generator">Generator</option>
-                  <option value="layer">Other Layer</option>
-                </select>
-              </div>
-              {#if layer.mask.sourceType === 'layer'}
-                <select
-                  class="studio-select"
-                  value={layer.mask.sourceLayerId ?? ''}
-                  aria-label="Mask Source Layer"
-                  onchange={(e) =>
-                    project.commit(() => {
-                      if (!layer?.mask) return;
-                      layer.mask.sourceLayerId = (e.currentTarget as HTMLSelectElement).value;
-                    })}
-                >
-                  <option value="" disabled>Select layer...</option>
-                  {#each project.data.layers.filter((l) => l.id !== layer.id && l.kind !== 'adjustment') as other (other.id)}
-                    <option value={other.id}>{other.name}</option>
-                  {/each}
-                </select>
-              {:else}
-                <select
-                  class="studio-select"
-                  value={layer.mask.generatorKind ?? 'radial-gradient'}
-                  aria-label="Mask Generator"
-                  onchange={(e) => {
-                    const gk = (e.currentTarget as HTMLSelectElement).value as GeneratorKind;
-                    project.commit(() => {
-                      if (!layer?.mask) return;
-                      layer.mask.generatorKind = gk;
-                      layer.mask.generatorParams = getDefaultParams(GENERATOR_META[gk].params);
-                    });
-                  }}
-                >
-                  {#each GENERATOR_LIST as g (g.kind)}
-                    <option value={g.kind}>{g.name}</option>
-                  {/each}
-                </select>
-              {/if}
-              <label class="inline-check">
-                <input
-                  type="checkbox"
-                  class="brutal-checkbox"
-                  checked={layer.mask.invert}
-                  onchange={(e) =>
-                    project.commit(() => {
-                      if (layer?.mask) layer.mask.invert = (e.currentTarget as HTMLInputElement).checked;
+        {:else if layer.kind === 'group'}
+          {@const bottomChild = layer.children[layer.children.length - 1]}
+          <div class="insp-section">
+            <div class="section-row">
+              <span class="section-label">MASK GROUP</span>
+              <button
+                type="button"
+                class="mini-reset"
+                aria-pressed={Boolean(layer.maskGroup)}
+                onclick={() => project.toggleGroupMaskMode(layer.id)}
+              >
+                {layer.maskGroup ? 'ON' : 'OFF'}
+              </button>
+            </div>
+            {#if layer.maskGroup}
+              <div class="mask-box">
+                <div class="section-row">
+                  <span class="img-meta">
+                    Mask Source: <strong>{bottomChild ? bottomChild.name : 'None — drop a layer inside'}</strong>
+                  </span>
+                  {#if bottomChild}
+                    <button
+                      type="button"
+                      class="mini-reset"
+                      onclick={() => (project.selectedLayerId = bottomChild.id)}
+                    >
+                      SELECT MASK
+                    </button>
+                  {/if}
+                </div>
+                <div class="field-row">
+                  <label for="grp-mask-ch" class="field-label">Mask Channel</label>
+                  <select
+                    id="grp-mask-ch"
+                    class="studio-select"
+                    value={layer.maskChannel ?? 'alpha'}
+                    onchange={(e) =>
+                      project.commit(() => {
+                        if (layer?.kind === 'group') {
+                          layer.maskChannel = (
+                            e.currentTarget as HTMLSelectElement
+                          ).value as 'alpha' | 'luminance';
+                        }
+                      })}
+                  >
+                    <option value="alpha">Alpha (Shape / Text / PNG)</option>
+                    <option value="luminance">Luminance (Grayscale Bitmap)</option>
+                  </select>
+                </div>
+                <label class="inline-check">
+                  <input
+                    type="checkbox"
+                    class="brutal-checkbox"
+                    checked={Boolean(layer.maskInvert)}
+                    onchange={(e) =>
+                      project.commit(() => {
+                        if (layer?.kind === 'group') {
+                          layer.maskInvert = (e.currentTarget as HTMLInputElement).checked;
+                        }
+                      })}
+                  />
+                  <span>Invert Mask</span>
+                </label>
+                <label class="inline-check">
+                  <input
+                    type="checkbox"
+                    class="brutal-checkbox"
+                    checked={Boolean(layer.showMaskLayer)}
+                    onchange={(e) =>
+                      project.commit(() => {
+                        if (layer?.kind === 'group') {
+                          layer.showMaskLayer = (e.currentTarget as HTMLInputElement).checked;
+                        }
+                      })}
+                  />
+                  <span>Show Mask Base</span>
+                </label>
+                <SliderControl
+                  id="grp-mask-feather"
+                  label="Feather"
+                  value={layer.maskFeather ?? 0}
+                  min={0}
+                  max={64}
+                  step={0.5}
+                  unit="px"
+                  onchange={(v) =>
+                    project.mutateCoalesced(`grp-mask:${layer.id}`, () => {
+                      if (layer?.kind === 'group') layer.maskFeather = v;
                     })}
                 />
-                <span>Invert Mask</span>
-              </label>
-              <SliderControl
-                id="mask-feather"
-                label="Feather"
-                value={layer.mask.feather}
-                min={0}
-                max={24}
-                step={0.5}
-                unit="px"
-                onchange={(v) =>
-                  project.mutateCoalesced(`mask:${layer.id}`, () => {
-                    if (layer?.mask) layer.mask.feather = v;
-                  })}
-              />
+              </div>
+            {:else}
+              <p class="img-meta">
+                Enable Mask Group to use the bottom child layer as a live movable mask for all layers above it.
+              </p>
+            {/if}
+          </div>
+        {/if}
+
+        {@const groupMaskRole = project.getGroupMaskRole(layer.id)}
+        {#if groupMaskRole.role === 'mask-source'}
+          <div class="insp-section">
+            <div class="section-row">
+              <span class="section-label">MASK SOURCE</span>
+              {#if groupMaskRole.groupId}
+                <button
+                  type="button"
+                  class="mini-reset"
+                  onclick={() => (project.selectedLayerId = groupMaskRole.groupId)}
+                >
+                  GROUP SETTINGS
+                </button>
+              {/if}
             </div>
-          {/if}
-        </div>
+            <p class="img-meta">
+              This layer masks all layers above it inside "{groupMaskRole.groupName}". Move, scale, or rotate it directly on the canvas.
+            </p>
+          </div>
+        {:else if groupMaskRole.role === 'masked-child'}
+          <div class="insp-section">
+            <div class="section-row">
+              <span class="section-label">GROUP MASK</span>
+              <div class="mask-head-actions">
+                {#if groupMaskRole.maskLayerId}
+                  <button
+                    type="button"
+                    class="mini-reset"
+                    onclick={() => (project.selectedLayerId = groupMaskRole.maskLayerId)}
+                  >
+                    MASK LAYER
+                  </button>
+                {/if}
+                {#if groupMaskRole.groupId}
+                  <button
+                    type="button"
+                    class="mini-reset"
+                    onclick={() => (project.selectedLayerId = groupMaskRole.groupId)}
+                  >
+                    GROUP SETTINGS
+                  </button>
+                {/if}
+              </div>
+            </div>
+            <label class="inline-check">
+              <input
+                type="checkbox"
+                class="brutal-checkbox"
+                checked={Boolean(layer.invertGroupMask)}
+                onchange={() => project.toggleChildInvertGroupMask(layer.id)}
+              />
+              <span>Invert Mask for this Layer</span>
+            </label>
+          </div>
+        {/if}
 
         <EffectStack target="layer" layerId={layer.id} effects={layer.effects} />
       {/if}
@@ -893,6 +941,12 @@
     font-size: 10px;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  .mask-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .mask-box {

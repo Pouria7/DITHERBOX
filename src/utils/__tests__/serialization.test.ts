@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { getEffectDefinition } from '../../effects/registry';
 import { GENERATOR_META } from '../../layers/generatorSchema';
+import {
+  createBlankProject,
+  createDefaultMask,
+  createGeneratorLayer,
+  createGroupLayer,
+  createMaskGroupLayer,
+  createShapeLayer,
+} from '../../layers/defaults';
 import { BUILTIN_SAMPLES } from '../../samples';
 import type { Layer } from '../../types/project';
 import { parseAndValidateProject, serializeProject } from '../serialization';
@@ -52,5 +60,82 @@ describe('Project Serialization & Built-In Samples', () => {
     expect(() => parseAndValidateProject('{bad json')).toThrow();
     expect(() => parseAndValidateProject('{"width":10,"height":10,"layers":[]}')).toThrow();
     expect(() => parseAndValidateProject('{"width":1080,"height":1080}')).toThrow();
+  });
+
+  it('normalizes and round-trips SDF shape masks, bitmap masks, and nested groups', () => {
+    const proj = createBlankProject(1080, 1080, true);
+    const maskedShape = createShapeLayer('star');
+    maskedShape.mask = createDefaultMask('shape');
+    maskedShape.mask.feather = 12;
+    maskedShape.mask.invert = true;
+    maskedShape.mask.shape!.shapeKind = 'star';
+    maskedShape.mask.shape!.transform.rotation = 45;
+
+    const maskedBmp = createGeneratorLayer('noise');
+    maskedBmp.mask = {
+      enabled: true,
+      sourceType: 'bitmap',
+      bitmap: {
+        dataUrl: 'data:image/png;base64,AAAA',
+        fileName: 'alpha.png',
+        naturalWidth: 512,
+        naturalHeight: 512,
+        fitMode: 'cover',
+        transform: { x: 10, y: -20, scaleX: 1.2, scaleY: 1.2, rotation: 0 },
+      },
+      invert: false,
+      feather: 6,
+    };
+
+    const grp = createGroupLayer('Nested', [maskedShape, maskedBmp]);
+    proj.layers = [grp];
+
+    const restored = parseAndValidateProject(serializeProject(proj));
+    expect(restored.transparentBackground).toBe(true);
+    expect(restored.layers.length).toBe(1);
+    const rGrp = restored.layers[0]!;
+    expect(rGrp.kind).toBe('group');
+    if (rGrp.kind === 'group') {
+      expect(rGrp.children.length).toBe(2);
+      expect(rGrp.children[0]!.mask?.sourceType).toBe('shape');
+      expect(rGrp.children[0]!.mask?.shape?.shapeKind).toBe('star');
+      expect(rGrp.children[0]!.mask?.shape?.transform.rotation).toBe(45);
+      expect(rGrp.children[0]!.mask?.invert).toBe(true);
+      expect(rGrp.children[0]!.mask?.feather).toBe(12);
+
+      expect(rGrp.children[1]!.mask?.sourceType).toBe('bitmap');
+      expect(rGrp.children[1]!.mask?.bitmap?.fileName).toBe('alpha.png');
+      expect(rGrp.children[1]!.mask?.bitmap?.fitMode).toBe('cover');
+      expect(rGrp.children[1]!.mask?.bitmap?.transform.x).toBe(10);
+    }
+  });
+
+  it('normalizes and round-trips Mask Group config and per-child invertGroupMask', () => {
+    const proj = createBlankProject(1080, 1350, false);
+    const maskGrp = createMaskGroupLayer('Hero Cutout');
+    maskGrp.maskChannel = 'luminance';
+    maskGrp.maskInvert = true;
+    maskGrp.maskFeather = 18;
+    maskGrp.showMaskLayer = true;
+
+    const topLayer = createGeneratorLayer('stripes');
+    topLayer.invertGroupMask = true;
+    const midLayer = createGeneratorLayer('noise');
+    maskGrp.children.unshift(topLayer, midLayer);
+    proj.layers = [maskGrp];
+
+    const restored = parseAndValidateProject(serializeProject(proj));
+    const rGrp = restored.layers[0]!;
+    expect(rGrp.kind).toBe('group');
+    if (rGrp.kind === 'group') {
+      expect(rGrp.maskGroup).toBe(true);
+      expect(rGrp.maskChannel).toBe('luminance');
+      expect(rGrp.maskInvert).toBe(true);
+      expect(rGrp.maskFeather).toBe(18);
+      expect(rGrp.showMaskLayer).toBe(true);
+      expect(rGrp.children.length).toBe(3);
+      expect(rGrp.children[0]!.invertGroupMask).toBe(true);
+      expect(rGrp.children[1]!.invertGroupMask).toBeUndefined();
+    }
   });
 });

@@ -13,6 +13,7 @@ import {
   type BlendMode,
   type GeneratorLayer,
   type GroupLayer,
+  type ImageLayer,
   type Layer,
   type MaskConfig,
   type ProjectData,
@@ -79,24 +80,21 @@ uniform sampler2D uSrcTex;
 uniform sampler2D uMaskTex;
 uniform int uHasMask;
 uniform int uMaskInvert;
-uniform float uMaskFeather;
+uniform int uMaskChannel;
 uniform float uOpacity;
 uniform int uBlendMode;
-uniform vec2 uResolution;
 
 ${GLSL_BLEND}
 
 float sampleMaskValue(vec2 uv) {
   vec4 m = texture(uMaskTex, uv);
-  float lum = dot(m.rgb, vec3(0.2126, 0.7152, 0.0722)) * m.a;
-  if (uMaskFeather > 0.01) {
-    vec2 px = uMaskFeather / uResolution;
-    float sum = lum;
-    sum += dot(texture(uMaskTex, uv + vec2(px.x, 0.0)).rgb, vec3(0.2126, 0.7152, 0.0722));
-    sum += dot(texture(uMaskTex, uv - vec2(px.x, 0.0)).rgb, vec3(0.2126, 0.7152, 0.0722));
-    sum += dot(texture(uMaskTex, uv + vec2(0.0, px.y)).rgb, vec3(0.2126, 0.7152, 0.0722));
-    sum += dot(texture(uMaskTex, uv - vec2(0.0, px.y)).rgb, vec3(0.2126, 0.7152, 0.0722));
-    lum = sum * 0.2;
+  float lum;
+  if (uMaskChannel == 2) {
+    lum = m.r;
+  } else if (uMaskChannel == 1) {
+    lum = m.a;
+  } else {
+    lum = dot(m.rgb, vec3(0.2126, 0.7152, 0.0722)) * m.a;
   }
   return uMaskInvert == 1 ? (1.0 - lum) : lum;
 }
@@ -106,6 +104,42 @@ void main() {
   vec4 src = texture(uSrcTex, vUv);
   float maskFactor = uHasMask == 1 ? clamp(sampleMaskValue(vUv), 0.0, 1.0) : 1.0;
   fragColor = compositeOver(dst, src, uOpacity * maskFactor, uBlendMode);
+}
+`;
+
+const MASK_BLUR_FRAG = `${GLSL_HEADER}
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uTex;
+uniform vec2 uResolution;
+uniform vec2 uDirection;
+uniform float uRadius;
+uniform int uMaskChannel;
+
+float maskLum(vec2 uv) {
+  vec4 c = texture(uTex, clamp(uv, vec2(0.0), vec2(1.0)));
+  if (uMaskChannel == 2) {
+    return c.r;
+  } else if (uMaskChannel == 1) {
+    return c.a;
+  }
+  return dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) * c.a;
+}
+
+void main() {
+  vec2 stepUv = (uDirection * uRadius) / max(uResolution, vec2(1.0));
+  float sum = 0.0;
+  sum += maskLum(vUv - stepUv * 4.0) * 0.05;
+  sum += maskLum(vUv - stepUv * 3.0) * 0.09;
+  sum += maskLum(vUv - stepUv * 2.0) * 0.12;
+  sum += maskLum(vUv - stepUv * 1.0) * 0.15;
+  sum += maskLum(vUv) * 0.18;
+  sum += maskLum(vUv + stepUv * 1.0) * 0.15;
+  sum += maskLum(vUv + stepUv * 2.0) * 0.12;
+  sum += maskLum(vUv + stepUv * 3.0) * 0.09;
+  sum += maskLum(vUv + stepUv * 4.0) * 0.05;
+  fragColor = vec4(vec3(clamp(sum, 0.0, 1.0)), 1.0);
 }
 `;
 
@@ -139,6 +173,9 @@ function isIdentityTransform(t: Transform2D): boolean {
 function collectLayerIds(layers: Layer[], out = new Set<string>()): Set<string> {
   for (const l of layers) {
     out.add(l.id);
+    if (l.mask?.sourceType === 'bitmap') {
+      out.add(`__mask_bmp_${l.id}`);
+    }
     if (l.kind === 'group') {
       collectLayerIds(l.children, out);
     }
@@ -155,6 +192,12 @@ function findLayerById(layers: Layer[], id: string): Layer | undefined {
     }
   }
   return undefined;
+}
+
+interface GroupMaskOverride {
+  fbo: FramebufferHandle;
+  channel: 0 | 1 | 2;
+  invert: boolean;
 }
 
 export class Compositor {
@@ -316,7 +359,8 @@ export class Compositor {
     project: ProjectData,
     timeSec: number,
     w: number,
-    h: number
+    h: number,
+    groupMask?: GroupMaskOverride
   ): FramebufferHandle {
     let accum = initialAccum;
     // layers[0] is top of visual stack -> render bottom-to-top
@@ -324,44 +368,61 @@ export class Compositor {
       const layer = layers[i]!;
       if (!layer.visible || layer.opacity <= 0.001) continue;
 
+      let layerSrc: FramebufferHandle | null = null;
       if (layer.kind === 'adjustment') {
         const enabledFx = layer.effects.filter((e) => e.enabled);
         if (enabledFx.length === 0) continue;
-        const filtered = this.runEffectStack(accum, enabledFx, timeSec, w, h);
-        const maskFbo = this.renderMaskFbo(layer.mask, project, timeSec, w, h);
-        const nextAccum = this.blendFbos(
+        layerSrc = this.runEffectStack(accum, enabledFx, timeSec, w, h);
+      } else {
+        layerSrc = this.renderSingleLayer(layer, project, timeSec, w, h);
+      }
+      if (!layerSrc) continue;
+
+      const ownMask = this.renderMaskFbo(layer.mask, layer.id, project, timeSec, w, h, 0);
+
+      let nextAccum: FramebufferHandle;
+      if (groupMask) {
+        if (ownMask) {
+          const empty = this.pool.acquire(w, h);
+          this.pool.clearHandle(empty, 0, 0, 0, 0);
+          const preMasked = this.blendFbos(
+            empty,
+            layerSrc,
+            ownMask.fbo,
+            ownMask.channel,
+            Boolean(layer.mask?.invert),
+            1.0,
+            'normal'
+          );
+          this.pool.release(empty);
+          this.pool.release(ownMask.fbo);
+          this.pool.release(layerSrc);
+          layerSrc = preMasked;
+        }
+        const effectiveInvert = groupMask.invert !== Boolean(layer.invertGroupMask);
+        nextAccum = this.blendFbos(
           accum,
-          filtered,
-          maskFbo,
-          layer.mask,
+          layerSrc,
+          groupMask.fbo,
+          groupMask.channel,
+          effectiveInvert,
           layer.opacity,
-          layer.blendMode,
-          w,
-          h
+          layer.blendMode
         );
-        this.pool.release(filtered);
-        if (maskFbo) this.pool.release(maskFbo);
-        this.pool.release(accum);
-        accum = nextAccum;
-        continue;
+      } else {
+        nextAccum = this.blendFbos(
+          accum,
+          layerSrc,
+          ownMask ? ownMask.fbo : null,
+          ownMask ? ownMask.channel : 0,
+          Boolean(layer.mask?.invert),
+          layer.opacity,
+          layer.blendMode
+        );
+        if (ownMask) this.pool.release(ownMask.fbo);
       }
 
-      const layerFbo = this.renderSingleLayer(layer, project, timeSec, w, h);
-      if (!layerFbo) continue;
-
-      const maskFbo = this.renderMaskFbo(layer.mask, project, timeSec, w, h);
-      const nextAccum = this.blendFbos(
-        accum,
-        layerFbo,
-        maskFbo,
-        layer.mask,
-        layer.opacity,
-        layer.blendMode,
-        w,
-        h
-      );
-      this.pool.release(layerFbo);
-      if (maskFbo) this.pool.release(maskFbo);
+      this.pool.release(layerSrc);
       this.pool.release(accum);
       accum = nextAccum;
     }
@@ -429,18 +490,138 @@ export class Compositor {
   ): FramebufferHandle {
     const empty = this.pool.acquire(w, h);
     this.pool.clearHandle(empty, 0, 0, 0, 0);
-    return this.compositeLayers(group.children, empty, project, timeSec, w, h);
+
+    if (!group.maskGroup || group.children.length === 0) {
+      return this.compositeLayers(group.children, empty, project, timeSec, w, h);
+    }
+
+    const maskLayer = group.children[group.children.length - 1]!;
+    const contentLayers = group.children.slice(0, group.children.length - 1);
+
+    const rawMaskFbo =
+      maskLayer.visible && maskLayer.kind !== 'adjustment'
+        ? this.renderSingleLayer(maskLayer, project, timeSec, w, h)
+        : null;
+
+    let accum = empty;
+    if (group.showMaskLayer && rawMaskFbo && maskLayer.opacity > 0.001) {
+      const withBase = this.blendFbos(
+        accum,
+        rawMaskFbo,
+        null,
+        0,
+        false,
+        maskLayer.opacity,
+        maskLayer.blendMode
+      );
+      this.pool.release(accum);
+      accum = withBase;
+    }
+
+    const baseChannel: 0 | 1 = (group.maskChannel ?? 'alpha') === 'alpha' ? 1 : 0;
+    let preparedMaskFbo = rawMaskFbo;
+    let preparedChannel: 0 | 1 | 2 = baseChannel;
+
+    const feather = group.maskFeather ?? 0;
+    if (rawMaskFbo && feather > 0.01) {
+      const featherPx = feather * (w / Math.max(project.width, 1));
+      preparedMaskFbo = this.blurMaskFbo(rawMaskFbo, featherPx, w, h, baseChannel);
+      preparedChannel = 2;
+      this.pool.release(rawMaskFbo);
+    }
+
+    const result = this.compositeLayers(
+      contentLayers,
+      accum,
+      project,
+      timeSec,
+      w,
+      h,
+      preparedMaskFbo
+        ? {
+            fbo: preparedMaskFbo,
+            channel: preparedChannel,
+            invert: Boolean(group.maskInvert),
+          }
+        : undefined
+    );
+
+    if (preparedMaskFbo) {
+      this.pool.release(preparedMaskFbo);
+    }
+    return result;
   }
 
   private renderMaskFbo(
     mask: MaskConfig | undefined,
+    layerId: string,
     project: ProjectData,
     timeSec: number,
     w: number,
-    h: number
-  ): FramebufferHandle | null {
-    if (!mask || !mask.enabled) return null;
-    if (mask.sourceType === 'generator' && mask.generatorKind) {
+    h: number,
+    maskDepth = 0
+  ): { fbo: FramebufferHandle; channel: 0 | 1 | 2 } | null {
+    if (!mask || !mask.enabled || maskDepth > 1) return null;
+
+    let maskFbo: FramebufferHandle | null = null;
+
+    if (mask.sourceType === 'shape' && mask.shape) {
+      const s = mask.shape;
+      const fakeShape: ShapeLayer = {
+        id: `__mask_shp_${layerId}`,
+        name: 'Mask Shape',
+        kind: 'shape',
+        visible: true,
+        locked: false,
+        opacity: 1,
+        blendMode: 'normal',
+        transform: s.transform,
+        effects: [],
+        shapeKind: s.shapeKind,
+        fillColor: '#FFFFFF',
+        strokeColor: '#FFFFFF',
+        strokeWidth: 0,
+        width: s.width,
+        height: s.height,
+        cornerRadius: s.cornerRadius,
+        sides: s.sides,
+        innerRadius: s.innerRadius,
+      };
+      maskFbo = this.renderShapeFbo(fakeShape, project.width, project.height, w, h);
+      if (!isIdentityTransform(s.transform)) {
+        const transformed = this.applyTransformToTexture(
+          maskFbo.tex,
+          s.transform,
+          project.width,
+          w,
+          h
+        );
+        this.pool.release(maskFbo);
+        maskFbo = transformed;
+      }
+    } else if (mask.sourceType === 'bitmap' && mask.bitmap?.dataUrl) {
+      const b = mask.bitmap;
+      const fakeImg: ImageLayer = {
+        id: `__mask_bmp_${layerId}`,
+        name: 'Mask Bitmap',
+        kind: 'image',
+        visible: true,
+        locked: false,
+        opacity: 1,
+        blendMode: 'normal',
+        transform: b.transform,
+        effects: [],
+        dataUrl: b.dataUrl,
+        fileName: b.fileName,
+        naturalWidth: b.naturalWidth,
+        naturalHeight: b.naturalHeight,
+        fitMode: b.fitMode,
+      };
+      const tex = this.rasterizer.getImageTexture(fakeImg, w, h);
+      if (tex) {
+        maskFbo = this.applyTransformToTexture(tex, b.transform, project.width, w, h);
+      }
+    } else if (mask.sourceType === 'generator' && mask.generatorKind) {
       const fakeGen: GeneratorLayer = {
         id: '__mask_gen__',
         name: 'Mask',
@@ -454,15 +635,79 @@ export class Compositor {
         generatorKind: mask.generatorKind,
         generatorParams: mask.generatorParams ?? {},
       };
-      return this.renderGeneratorFbo(fakeGen, timeSec, w, h);
-    }
-    if (mask.sourceType === 'layer' && mask.sourceLayerId) {
+      maskFbo = this.renderGeneratorFbo(fakeGen, timeSec, w, h);
+    } else if (mask.sourceType === 'layer' && mask.sourceLayerId && maskDepth < 1) {
       const target = findLayerById(project.layers, mask.sourceLayerId);
-      if (target && target.kind !== 'adjustment') {
-        return this.renderSingleLayer(target, project, timeSec, w, h);
+      if (target && target.kind !== 'adjustment' && target.id !== layerId) {
+        maskFbo = this.renderSingleLayer(target, project, timeSec, w, h);
       }
     }
-    return null;
+
+    if (!maskFbo) return null;
+
+    if (mask.feather > 0.01) {
+      const scaleRatio = w / Math.max(project.width, 1);
+      const featherPx = mask.feather * scaleRatio;
+      const blurred = this.blurMaskFbo(maskFbo, featherPx, w, h, 0);
+      this.pool.release(maskFbo);
+      return { fbo: blurred, channel: 2 };
+    }
+
+    return { fbo: maskFbo, channel: 0 };
+  }
+
+  private blurMaskFbo(
+    src: FramebufferHandle,
+    radiusPx: number,
+    w: number,
+    h: number,
+    initialChannel: 0 | 1 = 0
+  ): FramebufferHandle {
+    const prog = this.ctx.getProgram('util:mask-blur', MASK_BLUR_FRAG);
+    const gl = this.ctx.gl;
+    const rounds = radiusPx > 14 ? 2 : 1;
+    const stepRadius = Math.max(0.25, radiusPx / (rounds * 3.0));
+
+    let current = src;
+    let ownsCurrent = false;
+
+    const runPass = (
+      input: FramebufferHandle,
+      dx: number,
+      dy: number,
+      channel: 0 | 1 | 2
+    ): FramebufferHandle => {
+      const out = this.pool.acquire(w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, out.fbo);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(prog.program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, input.tex);
+      const texLoc = this.ctx.getUniformLocation(prog, 'uTex');
+      if (texLoc) gl.uniform1i(texLoc, 0);
+      const resLoc = this.ctx.getUniformLocation(prog, 'uResolution');
+      if (resLoc) gl.uniform2f(resLoc, w, h);
+      const dirLoc = this.ctx.getUniformLocation(prog, 'uDirection');
+      if (dirLoc) gl.uniform2f(dirLoc, dx, dy);
+      const radLoc = this.ctx.getUniformLocation(prog, 'uRadius');
+      if (radLoc) gl.uniform1f(radLoc, stepRadius);
+      const chLoc = this.ctx.getUniformLocation(prog, 'uMaskChannel');
+      if (chLoc) gl.uniform1i(chLoc, channel);
+      this.ctx.drawFullscreenTriangle();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return out;
+    };
+
+    for (let r = 0; r < rounds; r++) {
+      const hPass = runPass(current, 1, 0, r === 0 ? initialChannel : 2);
+      if (ownsCurrent) this.pool.release(current);
+      const vPass = runPass(hPass, 0, 1, 2);
+      this.pool.release(hPass);
+      current = vPass;
+      ownsCurrent = true;
+    }
+
+    return current;
   }
 
   private renderGeneratorFbo(
@@ -709,12 +954,13 @@ export class Compositor {
     dst: FramebufferHandle,
     src: FramebufferHandle,
     maskFbo: FramebufferHandle | null,
-    maskCfg: MaskConfig | undefined,
+    maskChannel: 0 | 1 | 2,
+    maskInvert: boolean,
     opacity: number,
-    blendMode: BlendMode,
-    w: number,
-    h: number
+    blendMode: BlendMode
   ): FramebufferHandle {
+    const w = dst.width;
+    const h = dst.height;
     const out = this.pool.acquire(w, h);
     const prog = this.ctx.getProgram('util:blend', BLEND_FRAG);
     const gl = this.ctx.gl;
@@ -742,19 +988,16 @@ export class Compositor {
     if (hasMaskLoc) gl.uniform1i(hasMaskLoc, maskFbo ? 1 : 0);
 
     const invLoc = this.ctx.getUniformLocation(prog, 'uMaskInvert');
-    if (invLoc) gl.uniform1i(invLoc, maskCfg?.invert ? 1 : 0);
+    if (invLoc) gl.uniform1i(invLoc, maskInvert ? 1 : 0);
 
-    const fthLoc = this.ctx.getUniformLocation(prog, 'uMaskFeather');
-    if (fthLoc) gl.uniform1f(fthLoc, maskCfg?.feather ?? 0);
+    const chLoc = this.ctx.getUniformLocation(prog, 'uMaskChannel');
+    if (chLoc) gl.uniform1i(chLoc, maskChannel);
 
     const opLoc = this.ctx.getUniformLocation(prog, 'uOpacity');
     if (opLoc) gl.uniform1f(opLoc, opacity);
 
     const modeLoc = this.ctx.getUniformLocation(prog, 'uBlendMode');
     if (modeLoc) gl.uniform1i(modeLoc, BLEND_MODE_INDEX.get(blendMode) ?? 0);
-
-    const resLoc = this.ctx.getUniformLocation(prog, 'uResolution');
-    if (resLoc) gl.uniform2f(resLoc, w, h);
 
     this.ctx.drawFullscreenTriangle();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -817,11 +1060,12 @@ export class Compositor {
         errors.push(`Generator ${gen.kind}: ${String(err)}`);
       }
     }
-    total += 5;
+    total += 6;
     try {
       this.ctx.getProgram('shape:sdf', SHAPE_FRAGMENT_SHADER);
       this.ctx.getProgram('util:transform', TRANSFORM_FRAG);
       this.ctx.getProgram('util:blend', BLEND_FRAG);
+      this.ctx.getProgram('util:mask-blur', MASK_BLUR_FRAG);
       this.ctx.getProgram('util:blit', BLIT_FRAG);
       this.ctx.getProgram('util:solid', SOLID_BG_FRAG);
     } catch (err) {

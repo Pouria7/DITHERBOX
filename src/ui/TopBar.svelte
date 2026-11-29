@@ -190,6 +190,14 @@
     <span class="bar-sep" role="separator" aria-orientation="vertical"></span>
 
     <div class="tool-group" role="group" aria-label="Project & Export">
+      <button
+        type="button"
+        class="studio-btn"
+        onclick={() => ui.openNewProjectModal?.()}
+        title="New Blank File"
+      >
+        NEW
+      </button>
       <button type="button" class="studio-btn" onclick={() => onSaveJson?.()} title="Save JSON Project">
         SAVE
       </button>

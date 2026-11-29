@@ -11,6 +11,7 @@
   import TopBar from './ui/TopBar.svelte';
   import CustomSizeModal from './ui/modals/CustomSizeModal.svelte';
   import ExportModal from './ui/modals/ExportModal.svelte';
+  import NewProjectModal from './ui/modals/NewProjectModal.svelte';
   import ShortcutsModal from './ui/modals/ShortcutsModal.svelte';
   import { parseAndValidateProject, serializeProject } from './utils/serialization';
   import { loadAutosaveProject, saveAutosaveProject } from './utils/storage';
@@ -161,6 +162,7 @@
 <ExportModal {compositor} />
 <ShortcutsModal />
 <CustomSizeModal />
+<NewProjectModal />
 
 <p class="visually-hidden" role="status" aria-live="polite">{ui.liveAnnouncement}</p>
 

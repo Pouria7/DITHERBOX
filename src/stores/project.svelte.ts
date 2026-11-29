@@ -3,13 +3,14 @@ import type { EffectInstance, ParamValue } from '../effects/types';
 import { getDefaultParams } from '../effects/uniformBinder';
 import {
   createAdjustmentLayer,
+  createDefaultMask,
   createEffectInstance,
   createGeneratorLayer,
   createGroupLayer,
   createStarterProject,
   nextId,
 } from '../layers/defaults';
-import type { BlendMode, Layer, ProjectData, Transform2D } from '../types/project';
+import type { BlendMode, GroupLayer, Layer, MaskConfig, ProjectData, Transform2D } from '../types/project';
 
 const MAX_HISTORY = 60;
 
@@ -21,10 +22,14 @@ interface LayerRef {
   list: Layer[];
   index: number;
   layer: Layer;
-  parentGroup: Layer | null;
+  parentGroup: GroupLayer | null;
 }
 
-function findLayerRef(layers: Layer[], id: string, parentGroup: Layer | null = null): LayerRef | null {
+function findLayerRef(
+  layers: Layer[],
+  id: string,
+  parentGroup: GroupLayer | null = null
+): LayerRef | null {
   for (let i = 0; i < layers.length; i++) {
     const l = layers[i]!;
     if (l.id === id) {
@@ -33,6 +38,25 @@ function findLayerRef(layers: Layer[], id: string, parentGroup: Layer | null = n
     if (l.kind === 'group') {
       const child = findLayerRef(l.children, id, l);
       if (child) return child;
+    }
+  }
+  return null;
+}
+
+function containsLayerId(layer: Layer, targetId: string): boolean {
+  if (layer.id === targetId) return true;
+  if (layer.kind === 'group') {
+    return layer.children.some((c) => containsLayerId(c, targetId));
+  }
+  return false;
+}
+
+function findGroupById(layers: Layer[], id: string): GroupLayer | null {
+  for (const l of layers) {
+    if (l.kind === 'group') {
+      if (l.id === id) return l;
+      const nested = findGroupById(l.children, id);
+      if (nested) return nested;
     }
   }
   return null;
@@ -265,6 +289,63 @@ class ProjectStore {
     });
   }
 
+  getParentGroupId(id: string): string | null {
+    return findLayerRef(this.data.layers, id)?.parentGroup?.id ?? null;
+  }
+
+  moveLayer(layerId: string, targetParentId: string | null, targetIndex: number): void {
+    const srcRef = findLayerRef(this.data.layers, layerId);
+    if (!srcRef) return;
+
+    let destGroup: GroupLayer | null = null;
+    if (targetParentId !== null) {
+      if (containsLayerId(srcRef.layer, targetParentId)) return;
+      destGroup = findGroupById(this.data.layers, targetParentId);
+      if (!destGroup) return;
+    }
+
+    const destList = destGroup ? destGroup.children : this.data.layers;
+    let insertIdx = targetIndex;
+    if (srcRef.list === destList && srcRef.index < targetIndex) {
+      insertIdx = targetIndex - 1;
+    }
+    insertIdx = Math.max(0, Math.min(destList.length, insertIdx));
+
+    if (srcRef.list === destList && srcRef.index === insertIdx) return;
+
+    this.commit(() => {
+      const [moved] = srcRef.list.splice(srcRef.index, 1);
+      if (!moved) return;
+      const clamped = Math.max(0, Math.min(destList.length, insertIdx));
+      destList.splice(clamped, 0, moved);
+      if (destGroup) {
+        destGroup.expanded = true;
+      }
+      this.selectedLayerId = moved.id;
+    });
+  }
+
+  toggleGroupExpanded(id: string): void {
+    const grp = findGroupById(this.data.layers, id);
+    if (!grp) return;
+    grp.expanded = !grp.expanded;
+    this.touch();
+  }
+
+  removeFromGroup(id: string): void {
+    const srcRef = findLayerRef(this.data.layers, id);
+    if (!srcRef || !srcRef.parentGroup) return;
+    const parentRef = findLayerRef(this.data.layers, srcRef.parentGroup.id);
+    if (!parentRef) return;
+
+    this.commit(() => {
+      const [moved] = srcRef.list.splice(srcRef.index, 1);
+      if (!moved) return;
+      parentRef.list.splice(parentRef.index, 0, moved);
+      this.selectedLayerId = moved.id;
+    });
+  }
+
   groupSelectedLayer(id: string): void {
     const ref = findLayerRef(this.data.layers, id);
     if (!ref) return;
@@ -299,6 +380,98 @@ class ProjectStore {
     if (!ref) return;
     this.commit(() => {
       ref.layer.blendMode = mode;
+    });
+  }
+
+  setLayerMask(id: string, mask: MaskConfig | undefined): void {
+    const ref = findLayerRef(this.data.layers, id);
+    if (!ref) return;
+    this.commit(() => {
+      ref.layer.mask = mask;
+    });
+  }
+
+  toggleLayerMask(id: string): void {
+    const ref = findLayerRef(this.data.layers, id);
+    if (!ref) return;
+    this.commit(() => {
+      if (!ref.layer.mask) {
+        ref.layer.mask = createDefaultMask('shape');
+      } else {
+        ref.layer.mask.enabled = !ref.layer.mask.enabled;
+      }
+    });
+  }
+
+  getGroupMaskRole(id: string): {
+    role: 'none' | 'mask-source' | 'masked-child';
+    groupId: string | null;
+    maskLayerId: string | null;
+    groupName: string | null;
+  } {
+    const ref = findLayerRef(this.data.layers, id);
+    if (ref?.parentGroup?.maskGroup) {
+      const children = ref.parentGroup.children;
+      const maskChild = children[children.length - 1];
+      if (maskChild?.id === id) {
+        return {
+          role: 'mask-source',
+          groupId: ref.parentGroup.id,
+          maskLayerId: maskChild.id,
+          groupName: ref.parentGroup.name,
+        };
+      }
+      return {
+        role: 'masked-child',
+        groupId: ref.parentGroup.id,
+        maskLayerId: maskChild?.id ?? null,
+        groupName: ref.parentGroup.name,
+      };
+    }
+    return { role: 'none', groupId: null, maskLayerId: null, groupName: null };
+  }
+
+  wrapInMaskGroup(id: string): void {
+    const ref = findLayerRef(this.data.layers, id);
+    if (!ref || ref.layer.kind === 'adjustment') return;
+    if (ref.layer.kind === 'group') {
+      this.toggleGroupMaskMode(ref.layer.id);
+      return;
+    }
+    this.commit(() => {
+      const [removed] = ref.list.splice(ref.index, 1);
+      if (!removed) return;
+      const grp = createGroupLayer(`${removed.name} Mask`, [removed]);
+      grp.maskGroup = true;
+      grp.maskChannel =
+        removed.kind === 'image' || removed.kind === 'generator' ? 'luminance' : 'alpha';
+      grp.maskInvert = false;
+      grp.maskFeather = 0;
+      grp.showMaskLayer = false;
+      ref.list.splice(ref.index, 0, grp);
+      this.selectedLayerId = removed.id;
+    });
+  }
+
+  toggleGroupMaskMode(id: string): void {
+    const grp = findGroupById(this.data.layers, id);
+    if (!grp) return;
+    this.commit(() => {
+      grp.maskGroup = !grp.maskGroup;
+      if (grp.maskGroup) {
+        grp.maskChannel ??= 'alpha';
+        grp.maskInvert ??= false;
+        grp.maskFeather ??= 0;
+        grp.showMaskLayer ??= false;
+      }
+    });
+  }
+
+  toggleChildInvertGroupMask(id: string): void {
+    const ref = findLayerRef(this.data.layers, id);
+    if (!ref) return;
+    this.commit(() => {
+      ref.layer.invertGroupMask = !ref.layer.invertGroupMask;
     });
   }
 

@@ -1,5 +1,12 @@
-import { defaultTransform } from '../layers/defaults';
-import type { BlendMode, Layer, ProjectData } from '../types/project';
+import { createDefaultMaskShape, defaultTransform } from '../layers/defaults';
+import type { BlendMode, Layer, MaskConfig, ProjectData } from '../types/project';
+
+const VALID_MASK_SOURCES = new Set<MaskConfig['sourceType']>([
+  'shape',
+  'bitmap',
+  'layer',
+  'generator',
+]);
 
 const VALID_LAYER_KINDS = new Set([
   'generator',
@@ -54,9 +61,89 @@ function normalizeLayer(raw: unknown): Layer {
       ? { ...defaultTransform(), ...(obj.transform as object) }
       : defaultTransform();
   copy.effects = Array.isArray(obj.effects) ? structuredClone(obj.effects) : [];
+  if (typeof obj.invertGroupMask === 'boolean') {
+    copy.invertGroupMask = obj.invertGroupMask;
+  } else {
+    delete copy.invertGroupMask;
+  }
+
+  if (obj.mask && typeof obj.mask === 'object') {
+    const rawMask = obj.mask as Record<string, unknown>;
+    const sourceType =
+      typeof rawMask.sourceType === 'string' &&
+      VALID_MASK_SOURCES.has(rawMask.sourceType as MaskConfig['sourceType'])
+        ? (rawMask.sourceType as MaskConfig['sourceType'])
+        : 'generator';
+    const normMask: MaskConfig = {
+      enabled: typeof rawMask.enabled === 'boolean' ? rawMask.enabled : true,
+      sourceType,
+      invert: Boolean(rawMask.invert),
+      feather:
+        typeof rawMask.feather === 'number' && Number.isFinite(rawMask.feather)
+          ? Math.max(0, rawMask.feather)
+          : 0,
+    };
+    if (typeof rawMask.sourceLayerId === 'string') {
+      normMask.sourceLayerId = rawMask.sourceLayerId;
+    }
+    if (typeof rawMask.generatorKind === 'string') {
+      normMask.generatorKind = rawMask.generatorKind as MaskConfig['generatorKind'];
+    }
+    if (rawMask.generatorParams && typeof rawMask.generatorParams === 'object') {
+      normMask.generatorParams = structuredClone(
+        rawMask.generatorParams
+      ) as MaskConfig['generatorParams'];
+    }
+    if (rawMask.shape && typeof rawMask.shape === 'object') {
+      const defShape = createDefaultMaskShape();
+      const sObj = rawMask.shape as Record<string, unknown>;
+      normMask.shape = {
+        ...defShape,
+        ...(sObj as object),
+        transform:
+          sObj.transform && typeof sObj.transform === 'object'
+            ? { ...defaultTransform(), ...(sObj.transform as object) }
+            : defaultTransform(),
+      };
+    }
+    if (rawMask.bitmap && typeof rawMask.bitmap === 'object') {
+      const bObj = rawMask.bitmap as Record<string, unknown>;
+      normMask.bitmap = {
+        dataUrl: typeof bObj.dataUrl === 'string' ? bObj.dataUrl : '',
+        fileName: typeof bObj.fileName === 'string' ? bObj.fileName : 'mask.png',
+        naturalWidth:
+          typeof bObj.naturalWidth === 'number' && bObj.naturalWidth > 0
+            ? bObj.naturalWidth
+            : 1024,
+        naturalHeight:
+          typeof bObj.naturalHeight === 'number' && bObj.naturalHeight > 0
+            ? bObj.naturalHeight
+            : 1024,
+        fitMode:
+          bObj.fitMode === 'cover' || bObj.fitMode === 'stretch' || bObj.fitMode === 'original'
+            ? bObj.fitMode
+            : 'contain',
+        transform:
+          bObj.transform && typeof bObj.transform === 'object'
+            ? { ...defaultTransform(), ...(bObj.transform as object) }
+            : defaultTransform(),
+      };
+    }
+    copy.mask = normMask;
+  } else {
+    delete copy.mask;
+  }
 
   if (copy.kind === 'group') {
     copy.children = Array.isArray(obj.children) ? obj.children.map(normalizeLayer) : [];
+    copy.maskGroup = Boolean(obj.maskGroup);
+    copy.maskChannel = obj.maskChannel === 'luminance' ? 'luminance' : 'alpha';
+    copy.maskInvert = Boolean(obj.maskInvert);
+    copy.maskFeather =
+      typeof obj.maskFeather === 'number' && Number.isFinite(obj.maskFeather)
+        ? Math.max(0, obj.maskFeather)
+        : 0;
+    copy.showMaskLayer = Boolean(obj.showMaskLayer);
   }
   return copy;
 }

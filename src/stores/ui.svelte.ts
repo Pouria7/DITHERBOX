@@ -48,6 +48,7 @@ class UiStore {
   openExportModal = $state<(() => void) | null>(null);
   openShortcutsModal = $state<(() => void) | null>(null);
   openCustomSizeModal = $state<(() => void) | null>(null);
+  openNewProjectModal = $state<(() => void) | null>(null);
 
   get resolvedScheme(): 'light' | 'dark' {
     if (this.schemePref === 'light' || this.schemePref === 'dark') {

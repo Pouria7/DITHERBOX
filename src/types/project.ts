@@ -70,9 +70,30 @@ export interface Transform2D {
   rotation: number;
 }
 
+export interface MaskShapeConfig {
+  shapeKind: ShapeKind;
+  width: number;
+  height: number;
+  cornerRadius: number;
+  sides: number;
+  innerRadius: number;
+  transform: Transform2D;
+}
+
+export interface MaskBitmapConfig {
+  dataUrl: string;
+  fileName: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  fitMode: ImageLayer['fitMode'];
+  transform: Transform2D;
+}
+
 export interface MaskConfig {
   enabled: boolean;
-  sourceType: 'layer' | 'generator';
+  sourceType: 'shape' | 'bitmap' | 'layer' | 'generator';
+  shape?: MaskShapeConfig;
+  bitmap?: MaskBitmapConfig;
   sourceLayerId?: string;
   generatorKind?: GeneratorKind;
   generatorParams?: Record<string, ParamValue>;
@@ -89,6 +110,7 @@ export interface BaseLayer {
   blendMode: BlendMode;
   transform: Transform2D;
   mask?: MaskConfig;
+  invertGroupMask?: boolean;
   effects: EffectInstance[];
 }
 
@@ -145,6 +167,11 @@ export interface GroupLayer extends BaseLayer {
   kind: 'group';
   children: Layer[];
   expanded: boolean;
+  maskGroup?: boolean;
+  maskChannel?: 'alpha' | 'luminance';
+  maskInvert?: boolean;
+  maskFeather?: number;
+  showMaskLayer?: boolean;
 }
 
 export type Layer =

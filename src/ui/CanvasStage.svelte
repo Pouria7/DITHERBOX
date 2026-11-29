@@ -5,6 +5,7 @@
   import { project } from '../stores/project.svelte';
   import { ui } from '../stores/ui.svelte';
   import CanvasRulers from './CanvasRulers.svelte';
+  import ContextMenu, { type ContextMenuItem } from './ContextMenu.svelte';
   import TransformOverlay from './TransformOverlay.svelte';
 
   interface Props {
@@ -28,6 +29,132 @@
   let rafId = 0;
   let lastFrameAt = 0;
   let pageHidden = typeof document !== 'undefined' ? document.hidden : false;
+
+  // Stage context menu state
+  let ctxOpen = $state(false);
+  let ctxX = $state(0);
+  let ctxY = $state(0);
+
+  function handleStageContextMenu(e: MouseEvent): void {
+    if ((e.target as HTMLElement | null)?.closest('.stage-hud')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    ctxX = e.clientX;
+    ctxY = e.clientY;
+    ctxOpen = true;
+  }
+
+  let stageCtxItems = $derived.by((): ContextMenuItem[] => {
+    const items: ContextMenuItem[] = [];
+    const layer = project.selectedLayer;
+    if (layer && layer.kind !== 'adjustment') {
+      const maskRole = project.getGroupMaskRole(layer.id);
+      const maskMenuItem: ContextMenuItem | null =
+        layer.kind === 'group'
+          ? {
+              label: layer.maskGroup ? 'Disable Mask Group' : 'Enable Mask Group',
+              checked: Boolean(layer.maskGroup),
+              action: () => project.toggleGroupMaskMode(layer.id),
+            }
+          : maskRole.role === 'masked-child'
+            ? {
+                label: 'Invert Group Mask',
+                checked: Boolean(layer.invertGroupMask),
+                action: () => project.toggleChildInvertGroupMask(layer.id),
+              }
+            : maskRole.role === 'none'
+              ? {
+                  label: 'Use as Mask Group',
+                  action: () => {
+                    project.wrapInMaskGroup(layer.id);
+                    ui.inspectorTab = 'layer';
+                  },
+                }
+              : null;
+
+      items.push(
+        {
+          label: 'Duplicate Layer',
+          action: () => project.duplicateLayer(layer.id),
+        },
+        {
+          label: 'Reset Transform',
+          disabled: layer.locked,
+          action: () =>
+            project.updateLayerTransform(
+              layer.id,
+              { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 },
+              false
+            ),
+        },
+        {
+          label: 'Center on Canvas',
+          disabled: layer.locked,
+          action: () => project.updateLayerTransform(layer.id, { x: 0, y: 0 }, false),
+        },
+        {
+          label: 'Flip Horizontal',
+          disabled: layer.locked,
+          action: () =>
+            project.updateLayerTransform(layer.id, { scaleX: -layer.transform.scaleX }, false),
+        },
+        {
+          label: 'Flip Vertical',
+          disabled: layer.locked,
+          action: () =>
+            project.updateLayerTransform(layer.id, { scaleY: -layer.transform.scaleY }, false),
+        },
+        { kind: 'separator' },
+        {
+          label: 'Bring Forward',
+          action: () => project.moveLayerStep(layer.id, -1),
+        },
+        {
+          label: 'Send Backward',
+          action: () => project.moveLayerStep(layer.id, 1),
+        },
+        ...(maskMenuItem ? [maskMenuItem] : []),
+        {
+          label: layer.locked ? 'Unlock Layer' : 'Lock Layer',
+          action: () => project.toggleLock(layer.id),
+        },
+        {
+          label: 'Delete Layer',
+          shortcut: 'Del',
+          danger: true,
+          action: () => project.deleteLayer(layer.id),
+        },
+        { kind: 'separator' }
+      );
+    }
+
+    items.push(
+      {
+        label: 'Select Tool',
+        shortcut: 'V',
+        checked: ui.activeTool === 'select',
+        action: () => (ui.activeTool = 'select'),
+      },
+      {
+        label: 'Pan Tool',
+        shortcut: 'H',
+        checked: ui.activeTool === 'pan',
+        action: () => (ui.activeTool = 'pan'),
+      },
+      {
+        label: 'Fit to View',
+        shortcut: '0',
+        action: () => ui.fitToStage(project.data.width, project.data.height),
+      },
+      {
+        label: 'Zoom 100%',
+        shortcut: '1',
+        action: () => ui.setZoom100(),
+      }
+    );
+
+    return items;
+  });
 
   export function requestRender(): void {
     dirty = true;
@@ -239,6 +366,7 @@
   }
 
   function handlePointerDown(e: PointerEvent): void {
+    if ((e.target as HTMLElement | null)?.closest('.stage-hud')) return;
     if (e.button === 1 || spaceHeld || ui.activeTool === 'pan') {
       isPanning = true;
       panStartX = e.clientX;
@@ -284,6 +412,7 @@
   onpointermove={handlePointerMove}
   onpointerup={handlePointerUp}
   onpointercancel={handlePointerUp}
+  oncontextmenu={handleStageContextMenu}
   ondragover={(e) => {
     e.preventDefault();
     dragFileOver = true;
@@ -332,7 +461,13 @@
   </div>
 
   <!-- Floating Viewport Controls -->
-  <div class="stage-hud" role="toolbar" aria-label="Viewport tools">
+  <div
+    class="stage-hud"
+    role="toolbar"
+    tabindex="-1"
+    aria-label="Viewport tools"
+    onpointerdown={(e) => e.stopPropagation()}
+  >
     <button
       type="button"
       class="hud-btn"
@@ -392,6 +527,14 @@
     <div class="drop-overlay">DROP PNG / JPG / SVG TO IMPORT AS LAYER</div>
   {/if}
 </div>
+
+<ContextMenu
+  open={ctxOpen}
+  x={ctxX}
+  y={ctxY}
+  items={stageCtxItems}
+  onClose={() => (ctxOpen = false)}
+/>
 
 <style>
   .stage-viewport {
