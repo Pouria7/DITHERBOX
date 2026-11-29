@@ -658,25 +658,6 @@ export class LayerRasterizer {
         elemW,
         elemH,
       ].join('|');
-
-      let entry = this.layerCache.get(layer.id);
-      if (entry && entry.hash === glHash) {
-        return { tex: entry.tex, directElementDims: { w: elemW, h: elemH } };
-      }
-
-      if (!entry) {
-        const tex = this.ctx.gl.createTexture();
-        if (!tex) throw new Error('Failed to create HTML layer texture');
-        entry = { tex, hash: '' };
-        this.layerCache.set(layer.id, entry);
-      }
-
-      if (this.tryUploadElementViaWebGL(entry.tex, binding.element, elemW, elemH)) {
-        entry.hash = glHash;
-        return { tex: entry.tex, directElementDims: { w: elemW, h: elemH } };
-      }
-
-      // Fallback 1: 2D drawElementImage or caller-supplied fallbackSource (or mockup if none)
       const fbHash = [
         'html-fb',
         layer.elementId,
@@ -689,9 +670,40 @@ export class LayerRasterizer {
         layer.height,
         layer.fitMode,
       ].join('|');
-      if (entry.hash === fbHash) {
-        return { tex: entry.tex };
+
+      let entry = this.layerCache.get(layer.id);
+      if (entry) {
+        if (entry.hash === glHash) {
+          return { tex: entry.tex, directElementDims: { w: elemW, h: elemH } };
+        }
+        if (entry.hash === fbHash) {
+          return { tex: entry.tex };
+        }
       }
+
+      if (!entry) {
+        const gl = this.ctx.gl;
+        const tex = gl.createTexture();
+        if (!tex) throw new Error('Failed to create HTML layer texture');
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        entry = { tex, hash: '' };
+        this.layerCache.set(layer.id, entry);
+      }
+
+      if (this.tryUploadElementViaWebGL(entry.tex, binding.element, elemW, elemH)) {
+        entry.hash = glHash;
+        return { tex: entry.tex, directElementDims: { w: elemW, h: elemH } };
+      }
+
+      // Ensure failed WebGL probe never leaves a stale hash
+      entry.hash = '';
+
+      // Fallback 1: 2D drawElementImage or caller-supplied fallbackSource (or mockup if none)
 
       this.canvas2d.width = pixelW;
       this.canvas2d.height = pixelH;

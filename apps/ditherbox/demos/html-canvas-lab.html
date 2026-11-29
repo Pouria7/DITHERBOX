@@ -200,35 +200,96 @@
         aspect-ratio: 1000 / 640;
       }
 
+      .stage-hint {
+        margin: 12px 4px 0;
+        font-size: 12.5px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .stage-hint strong {
+        color: #e2e8f0;
+      }
+
       /* Child DOM subtree inside <canvas content="drawable" layoutsubtree> */
       #hero-widget {
-        width: 780px;
-        padding: 28px;
-        border-radius: 20px;
-        background: linear-gradient(155deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.98));
-        border: 1px solid rgba(148, 163, 184, 0.25);
+        width: 820px;
+        height: 440px;
+        padding: 30px 32px;
+        border-radius: 22px;
+        background: linear-gradient(155deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+        border: 2px solid rgba(148, 163, 184, 0.28);
         color: #f8fafc;
         font-family: var(--sans);
         display: flex;
         flex-direction: column;
-        gap: 18px;
+        justify-content: space-between;
+        gap: 14px;
       }
 
       .w-top {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
+      }
+
+      .w-top-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
       }
 
       .w-tag {
         font-family: var(--mono);
         font-size: 12px;
         font-weight: 700;
-        padding: 5px 12px;
+        padding: 6px 13px;
         border-radius: 999px;
         background: rgba(99, 102, 241, 0.22);
-        color: #c7d2fe;
+        color: #e0e7ff;
+      }
+
+      .w-pill-btn {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(148, 163, 184, 0.35);
+        background: rgba(255, 255, 255, 0.08);
+        color: #f8fafc;
+        cursor: pointer;
+        transition: background-color 0.14s ease, border-color 0.14s ease;
+      }
+
+      .w-pill-btn:hover {
+        background-color: #6366f1;
+        border-color: #c7d2fe;
+      }
+
+      .w-link {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(6, 182, 212, 0.45);
+        background: rgba(6, 182, 212, 0.16);
+        color: #cffafe;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 0.14s ease, color 0.14s ease;
+      }
+
+      .w-link:hover {
+        background-color: #06b6d4;
+        color: #042f2e;
+        text-decoration: underline;
       }
 
       .w-title {
@@ -239,37 +300,52 @@
       }
 
       .w-sub {
-        margin: 0;
-        font-size: 16px;
+        margin: 4px 0 0;
+        font-size: 15.5px;
         color: #94a3b8;
-        line-height: 1.45;
+        line-height: 1.4;
       }
 
       .w-cards {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 14px;
+        gap: 16px;
       }
 
       .w-tile {
-        border-radius: 14px;
-        padding: 16px;
+        border: 2px solid transparent;
+        border-radius: 16px;
+        padding: 16px 18px;
         color: #ffffff;
+        text-align: left;
+        font-family: var(--sans);
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        min-height: 128px;
+        min-height: 170px;
+        cursor: pointer;
+        transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+      }
+
+      .w-tile:hover {
+        border-color: rgba(255, 255, 255, 0.82);
+        filter: brightness(1.16);
       }
 
       .w-tile small {
         font-family: var(--mono);
         font-size: 11px;
-        opacity: 0.85;
+        opacity: 0.88;
       }
 
       .w-tile strong {
-        font-size: 26px;
+        font-size: 25px;
         letter-spacing: -0.02em;
+      }
+
+      .w-tile .w-hint {
+        font-size: 12px;
+        opacity: 0.82;
       }
 
       .section-title {
@@ -411,12 +487,11 @@
     <main class="container">
       <section class="hero-head">
         <div>
-          <h1>Live DOM Nodes inside WebGL Shaders</h1>
+          <h1>Interactive DOM inside WebGL Shaders</h1>
           <p>
-            Place an <strong>HTML Element Slot</strong> in Studio with a custom bind ID, export the
-            project JSON, and attach any live HTML element in code via
-            <code>engine.bindElement('hero-widget', el)</code>. Uses Chromium’s native
-            HTML-in-Canvas API with a crisp automatic fallback.
+            Hover and click directly inside the canvas: CSS background colors, buttons, and links run
+            through <code>@ditherbox/engine</code> shaders via
+            <code>engine.bindElement('hero-widget', el)</code>.
           </p>
         </div>
         <div id="support-badge" class="support-badge">Checking Chromium HTML-in-Canvas…</div>
@@ -429,29 +504,43 @@
               <div id="hero-widget">
                 <div class="w-top">
                   <span class="w-tag">#hero-widget · LIVE DOM</span>
-                  <span id="w-status" class="w-tag">ACCENT: INDIGO</span>
+                  <div class="w-top-actions">
+                    <button type="button" id="w-fx-toggle" class="w-pill-btn">FX: ON</button>
+                    <a id="w-studio-link" class="w-link" href="/">Open Studio ↗</a>
+                  </div>
                 </div>
-                <h2 id="w-heading" class="w-title">Realtime DOM Compositing</h2>
-                <p class="w-sub">
-                  Real HTML cards &amp; typography routed straight into @ditherbox/engine shaders.
-                </p>
+
+                <div>
+                  <h2 id="w-heading" class="w-title">Realtime DOM Compositing</h2>
+                  <p class="w-sub">
+                    Hover tiles to shift background color, click to mutate state, or follow the link.
+                  </p>
+                </div>
+
                 <div class="w-cards">
-                  <div id="tile-1" class="w-tile" style="background: #4f46e5">
+                  <button type="button" id="tile-1" class="w-tile" style="background: #4f46e5">
                     <small>DIV 01 · PULSE</small>
                     <strong id="tile-count">42 Hits</strong>
-                  </div>
-                  <div id="tile-2" class="w-tile" style="background: #0891b2">
+                    <span class="w-hint">Hover / Click +1</span>
+                  </button>
+                  <button type="button" id="tile-2" class="w-tile" style="background: #0891b2">
                     <small>DIV 02 · SHADER</small>
-                    <strong id="tile-mode">Clean</strong>
-                  </div>
-                  <div id="tile-3" class="w-tile" style="background: #e11d48">
-                    <small>DIV 03 · LATENCY</small>
-                    <strong>GPU Zero-Copy</strong>
-                  </div>
+                    <strong id="tile-mode">RGB Split</strong>
+                    <span class="w-hint">Hover / Click preset</span>
+                  </button>
+                  <button type="button" id="tile-3" class="w-tile" style="background: #e11d48">
+                    <small>DIV 03 · THEME</small>
+                    <strong id="tile-theme">Indigo</strong>
+                    <span class="w-hint">Hover / Click palette</span>
+                  </button>
                 </div>
               </div>
             </canvas>
           </div>
+          <p class="stage-hint">
+            <span><strong>Interactive Canvas:</strong> Hover or click tiles, <code>FX: ON/OFF</code>, or <code>Open Studio ↗</code> directly inside the canvas.</span>
+            <span id="hover-readout">Hovered: none</span>
+          </p>
         </div>
 
         <aside class="stack-col">
@@ -459,8 +548,8 @@
             <div>
               <h2 class="section-title">1. Shader Preset (Lightweight)</h2>
               <div id="fx-pills" class="pill-row">
-                <button type="button" class="pill-btn active" data-fx="clean">Clean Pass</button>
-                <button type="button" class="pill-btn" data-fx="rgb-split">RGB Chromatic</button>
+                <button type="button" class="pill-btn" data-fx="clean">Clean Pass</button>
+                <button type="button" class="pill-btn active" data-fx="rgb-split">RGB Chromatic</button>
                 <button type="button" class="pill-btn" data-fx="halftone">Soft Halftone</button>
                 <button type="button" class="pill-btn" data-fx="bayer-dither">1-Bit Matrix</button>
                 <button type="button" class="pill-btn" data-fx="scanlines">CRT Scanlines</button>
@@ -470,15 +559,15 @@
             <div class="slider-row">
               <div class="slider-head">
                 <label for="fx-intensity">Effect Intensity</label>
-                <span id="fx-intensity-val">55%</span>
+                <span id="fx-intensity-val">45%</span>
               </div>
-              <input id="fx-intensity" type="range" min="0" max="100" value="55" />
+              <input id="fx-intensity" type="range" min="0" max="100" value="45" />
             </div>
 
             <div class="divider"></div>
 
             <div>
-              <h2 class="section-title">2. Mutate Bound DOM Content</h2>
+              <h2 class="section-title">2. Quick Controls</h2>
               <div class="action-row">
                 <button type="button" class="action-btn" id="btn-pulse">+1 Pulse Counter</button>
                 <button type="button" class="action-btn" id="btn-accent">Cycle Accent</button>

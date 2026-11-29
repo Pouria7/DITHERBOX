@@ -227,7 +227,11 @@
                 rel="noopener"
                 role="menuitem"
                 class="demo-link"
-                onclick={() => (demosMenuOpen = false)}
+                onclick={() => {
+                  setTimeout(() => {
+                    demosMenuOpen = false;
+                  }, 0);
+                }}
               >
                 {demo.label}
               </a>
