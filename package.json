@@ -1,28 +1,19 @@
 {
-  "name": "ditherbox",
+  "name": "ditherbox-monorepo",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "vitest"
+    "dev": "pnpm --filter ditherbox-app dev",
+    "build": "pnpm --filter @ditherbox/engine build && pnpm --filter ditherbox-app build",
+    "check": "pnpm --filter @ditherbox/engine check && pnpm --filter ditherbox-app check",
+    "test": "vitest",
+    "lint": "eslint packages/engine/src"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^7.3.2",
-    "svelte": "^5.59.2",
-    "svelte-check": "^4.7.8",
+    "eslint": "^9.0.0",
     "typescript": "^5.9.3",
-    "vite": "^8.4.0",
+    "typescript-eslint": "^8.0.0",
     "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "@fontsource/anton": "^5.3.0",
-    "@fontsource/archivo-narrow": "^5.3.0",
-    "@fontsource/jetbrains-mono": "^5.3.0",
-    "@fontsource/libre-baskerville": "^5.3.0",
-    "@fontsource/syne": "^5.3.0"
   }
 }
