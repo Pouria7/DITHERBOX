@@ -92,8 +92,8 @@
         bind:value={draft}
         onblur={commitNumericEdit}
         onkeydown={(e) => {
-          if (e.key === 'Enter') commitNumericEdit();
-          if (e.key === 'Escape') editing = false;
+          if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') commitNumericEdit();
+          if (e.key === 'Escape' || e.code === 'Escape') editing = false;
         }}
         aria-label="{label} value"
       />

@@ -413,7 +413,7 @@
 
 <svelte:window
   onkeydown={(e) => {
-    if (e.key === 'Escape' && draggingId !== null) {
+    if ((e.key === 'Escape' || e.code === 'Escape') && draggingId !== null) {
       cancelDrag(e);
     }
   }}

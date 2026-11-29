@@ -25,7 +25,11 @@
   ];
 
   export function open(): void {
-    dialogEl?.showModal();
+    if (dialogEl?.open) {
+      dialogEl.close();
+    } else {
+      dialogEl?.showModal();
+    }
   }
 
   onMount(() => {

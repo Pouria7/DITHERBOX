@@ -45,19 +45,19 @@ export function attachToolbarFocusFallback(bar: HTMLElement): () => void {
 
     let step = 0;
     if (vertical) {
-      if (e.key === 'ArrowDown') step = 1;
-      else if (e.key === 'ArrowUp') step = -1;
+      if (e.key === 'ArrowDown' || e.code === 'ArrowDown') step = 1;
+      else if (e.key === 'ArrowUp' || e.code === 'ArrowUp') step = -1;
     } else {
-      if (e.key === 'ArrowRight') step = rtl ? -1 : 1;
-      else if (e.key === 'ArrowLeft') step = rtl ? 1 : -1;
+      if (e.key === 'ArrowRight' || e.code === 'ArrowRight') step = rtl ? -1 : 1;
+      else if (e.key === 'ArrowLeft' || e.code === 'ArrowLeft') step = rtl ? 1 : -1;
     }
 
     let nextIdx = -1;
     if (step !== 0) {
       nextIdx = (idx + step + items.length) % items.length;
-    } else if (e.key === 'Home') {
+    } else if (e.key === 'Home' || e.code === 'Home') {
       nextIdx = 0;
-    } else if (e.key === 'End') {
+    } else if (e.key === 'End' || e.code === 'End') {
       nextIdx = items.length - 1;
     }
 

@@ -15,12 +15,12 @@ export function attachImeSafeEnter(
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' || event.code === 'Escape') {
       event.preventDefault();
       onCancel?.();
       return;
     }
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' || event.code === 'Enter' || event.code === 'NumpadEnter') {
       event.preventDefault();
       if (event.isComposing || event.keyCode === 229) {
         return;

@@ -51,7 +51,7 @@
     };
     const onScroll = () => onClose();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' || e.code === 'Escape') {
         e.preventDefault();
         onClose();
         return;
@@ -62,18 +62,18 @@
       );
       if (btns.length === 0) return;
       const activeIdx = btns.indexOf(document.activeElement as HTMLButtonElement);
-      if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown' || e.code === 'ArrowDown') {
         e.preventDefault();
         const next = btns[(activeIdx + 1) % btns.length];
         next?.focus();
-      } else if (e.key === 'ArrowUp') {
+      } else if (e.key === 'ArrowUp' || e.code === 'ArrowUp') {
         e.preventDefault();
         const prev = btns[(activeIdx - 1 + btns.length) % btns.length];
         prev?.focus();
-      } else if (e.key === 'Home') {
+      } else if (e.key === 'Home' || e.code === 'Home') {
         e.preventDefault();
         btns[0]?.focus();
-      } else if (e.key === 'End') {
+      } else if (e.key === 'End' || e.code === 'End') {
         e.preventDefault();
         btns[btns.length - 1]?.focus();
       }

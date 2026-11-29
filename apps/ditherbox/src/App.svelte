@@ -18,6 +18,7 @@
   import GalleryModal from './ui/modals/GalleryModal.svelte';
   import NewProjectModal from './ui/modals/NewProjectModal.svelte';
   import ShortcutsModal from './ui/modals/ShortcutsModal.svelte';
+  import { handleAppKeyDown } from './utils/shortcuts';
   import { loadAutosaveProject, saveAutosaveProject } from './utils/storage';
 
   let engine: DitherEngine | null = $state(null);
@@ -43,44 +44,37 @@
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      const mod = e.ctrlKey || e.metaKey;
-
-      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        project.undo();
-        return;
-      }
-      if (mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-        e.preventDefault();
-        project.redo();
-        return;
-      }
-      if (mod && e.key.toLowerCase() === 'e') {
-        e.preventDefault();
-        ui.openExportModal?.();
-        return;
-      }
-      if (inField) return;
-
-      if (e.key === 'v' || e.key === 'V') ui.activeTool = 'select';
-      else if (e.key === 'h' || e.key === 'H') ui.activeTool = 'pan';
-      else if (e.key === '0') ui.fitToStage(project.data.width, project.data.height);
-      else if (e.key === '1') ui.setZoom100();
-      else if (e.key === '=' || e.key === '+') {
-        ui.zoom = Math.min(8, Math.round(ui.zoom * 1.2 * 1000) / 1000);
-      } else if (e.key === '-') {
-        ui.zoom = Math.max(0.06, Math.round((ui.zoom / 1.2) * 1000) / 1000);
-      } else if (e.key === '?') {
-        ui.openShortcutsModal?.();
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && project.selectedLayerId) {
-        project.deleteLayer(project.selectedLayerId);
-      } else if (e.key === '[') {
-        ui.leftCollapsed = !ui.leftCollapsed;
-      } else if (e.key === ']') {
-        ui.rightCollapsed = !ui.rightCollapsed;
-      }
+      handleAppKeyDown(e, {
+        undo: () => project.undo(),
+        redo: () => project.redo(),
+        openExportModal: () => ui.openExportModal?.(),
+        setSelectTool: () => {
+          ui.activeTool = 'select';
+        },
+        setPanTool: () => {
+          ui.activeTool = 'pan';
+        },
+        fitToStage: () => ui.fitToStage(project.data.width, project.data.height),
+        setZoom100: () => ui.setZoom100(),
+        zoomIn: () => {
+          ui.zoom = Math.min(8, Math.round(ui.zoom * 1.2 * 1000) / 1000);
+        },
+        zoomOut: () => {
+          ui.zoom = Math.max(0.06, Math.round((ui.zoom / 1.2) * 1000) / 1000);
+        },
+        openShortcutsModal: () => ui.openShortcutsModal?.(),
+        deleteSelectedLayer: () => {
+          if (project.selectedLayerId) {
+            project.deleteLayer(project.selectedLayerId);
+          }
+        },
+        toggleLeftPanel: () => {
+          ui.leftCollapsed = !ui.leftCollapsed;
+        },
+        toggleRightPanel: () => {
+          ui.rightCollapsed = !ui.rightCollapsed;
+        },
+      });
     };
 
     window.addEventListener('keydown', onKeyDown);
