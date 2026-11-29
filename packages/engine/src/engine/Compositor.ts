@@ -20,6 +20,7 @@ import {
   type BlendMode,
   type GeneratorLayer,
   type GroupLayer,
+  type HtmlLayer,
   type ImageLayer,
   type Layer,
   type MaskConfig,
@@ -156,6 +157,43 @@ out vec4 fragColor;
 uniform sampler2D uTex;
 void main() {
   fragColor = texture(uTex, vUv);
+}
+`;
+
+const FIT_BOX_FRAG = `${GLSL_HEADER}
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uTex;
+uniform vec2 uCanvasRes;
+uniform vec2 uBoxSize;
+uniform vec2 uSrcSize;
+uniform int uFitMode;
+
+void main() {
+  vec2 p = (vUv - 0.5) * uCanvasRes;
+  vec2 safeBox = max(uBoxSize, vec2(1.0));
+  vec2 safeSrc = max(uSrcSize, vec2(1.0));
+  if (abs(p.x) > safeBox.x * 0.5 || abs(p.y) > safeBox.y * 0.5) {
+    fragColor = vec4(0.0);
+    return;
+  }
+  vec2 drawn = safeSrc;
+  if (uFitMode == 0) {
+    float s = min(safeBox.x / safeSrc.x, safeBox.y / safeSrc.y);
+    drawn = safeSrc * s;
+  } else if (uFitMode == 1) {
+    float s = max(safeBox.x / safeSrc.x, safeBox.y / safeSrc.y);
+    drawn = safeSrc * s;
+  } else if (uFitMode == 2) {
+    drawn = safeBox;
+  }
+  vec2 srcUv = p / max(drawn, vec2(1.0)) + 0.5;
+  if (srcUv.x < 0.0 || srcUv.x > 1.0 || srcUv.y < 0.0 || srcUv.y > 1.0) {
+    fragColor = vec4(0.0);
+    return;
+  }
+  fragColor = texture(uTex, srcUv);
 }
 `;
 
@@ -508,6 +546,24 @@ export class Compositor {
       const tex = this.rasterizer.getImageTexture(layer, w, h);
       if (!tex) return null;
       baseFbo = this.applyTransformToTexture(tex, layer.transform, project.width, w, h);
+    } else if (layer.kind === 'html') {
+      const htmlRes = this.rasterizer.getHtmlTexture(layer, project.width, project.height, w, h);
+      if (htmlRes.directElementDims) {
+        const fitted = this.fitTextureIntoBox(
+          htmlRes.tex,
+          layer,
+          htmlRes.directElementDims.w,
+          htmlRes.directElementDims.h,
+          project.width,
+          project.height,
+          w,
+          h
+        );
+        baseFbo = this.applyTransformToTexture(fitted.tex, layer.transform, project.width, w, h);
+        this.pool.release(fitted);
+      } else {
+        baseFbo = this.applyTransformToTexture(htmlRes.tex, layer.transform, project.width, w, h);
+      }
     } else if (layer.kind === 'group') {
       baseFbo = this.renderGroupFbo(layer, project, timeSec, w, h);
     }
@@ -898,6 +954,45 @@ export class Compositor {
     return out;
   }
 
+  private fitTextureIntoBox(
+    srcTex: WebGLTexture,
+    layer: HtmlLayer,
+    srcW: number,
+    srcH: number,
+    logicalW: number,
+    logicalH: number,
+    w: number,
+    h: number
+  ): FramebufferHandle {
+    const out = this.pool.acquire(w, h);
+    const prog = this.ctx.getProgram('util:fit-box', FIT_BOX_FRAG);
+    const gl = this.ctx.gl;
+    const scaleX = w / Math.max(logicalW, 1);
+    const scaleY = h / Math.max(logicalH, 1);
+    const fitIdx =
+      layer.fitMode === 'cover' ? 1 : layer.fitMode === 'stretch' ? 2 : layer.fitMode === 'original' ? 3 : 0;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out.fbo);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(prog.program);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, srcTex);
+    const texLoc = this.ctx.getUniformLocation(prog, 'uTex');
+    if (texLoc) gl.uniform1i(texLoc, 0);
+    const resLoc = this.ctx.getUniformLocation(prog, 'uCanvasRes');
+    if (resLoc) gl.uniform2f(resLoc, w, h);
+    const boxLoc = this.ctx.getUniformLocation(prog, 'uBoxSize');
+    if (boxLoc) gl.uniform2f(boxLoc, layer.width * scaleX, layer.height * scaleY);
+    const srcLoc = this.ctx.getUniformLocation(prog, 'uSrcSize');
+    if (srcLoc) gl.uniform2f(srcLoc, srcW * scaleX, srcH * scaleY);
+    const fitLoc = this.ctx.getUniformLocation(prog, 'uFitMode');
+    if (fitLoc) gl.uniform1i(fitLoc, fitIdx);
+
+    this.ctx.drawFullscreenTriangle();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return out;
+  }
+
   private runEffectStack(
     inputFbo: FramebufferHandle,
     effects: EffectInstance[],
@@ -1119,13 +1214,14 @@ export class Compositor {
         errors.push(`Generator ${gen.kind}: ${String(err)}`);
       }
     }
-    total += 6;
+    total += 7;
     try {
       this.ctx.getProgram('shape:sdf', SHAPE_FRAGMENT_SHADER);
       this.ctx.getProgram('util:transform', TRANSFORM_FRAG);
       this.ctx.getProgram('util:blend', BLEND_FRAG);
       this.ctx.getProgram('util:mask-blur', MASK_BLUR_FRAG);
       this.ctx.getProgram('util:blit', BLIT_FRAG);
+      this.ctx.getProgram('util:fit-box', FIT_BOX_FRAG);
       this.ctx.getProgram('util:solid', SOLID_BG_FRAG);
     } catch (err) {
       errors.push(`Core utility shader: ${String(err)}`);

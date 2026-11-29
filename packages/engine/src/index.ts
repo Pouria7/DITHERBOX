@@ -31,7 +31,11 @@ export {
 export { Compositor } from './engine/Compositor';
 export { GLContext, type CompiledProgram } from './engine/GLContext';
 export { FramebufferPool, type FramebufferHandle } from './engine/FramebufferPool';
-export { LayerRasterizer } from './engine/LayerRasterizer';
+export {
+  LayerRasterizer,
+  type BindElementOptions,
+  type HtmlInCanvasSupport,
+} from './engine/LayerRasterizer';
 export { PROCEDURAL_TEXTURE_PRESETS, type ProceduralTexturePreset } from './engine/proceduralTextures';
 
 export {
@@ -89,6 +93,7 @@ export {
   createEffectInstance,
   createGeneratorLayer,
   createGroupLayer,
+  createHtmlLayer,
   createImageLayer,
   createMaskGroupLayer,
   createShapeLayer,
@@ -106,6 +111,7 @@ export {
   type GeneratorKind,
   type GeneratorLayer,
   type GroupLayer,
+  type HtmlLayer,
   type ImageLayer,
   type Layer,
   type MaskBitmapConfig,

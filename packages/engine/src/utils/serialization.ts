@@ -14,6 +14,7 @@ const VALID_LAYER_KINDS = new Set([
   'image',
   'shape',
   'adjustment',
+  'html',
   'group',
 ]);
 
@@ -132,6 +133,19 @@ function normalizeLayer(raw: unknown): Layer {
     copy.mask = normMask;
   } else {
     delete copy.mask;
+  }
+
+  if (copy.kind === 'html') {
+    const rawId = typeof obj.elementId === 'string' ? obj.elementId.trim() : '';
+    copy.elementId = rawId || 'dom-slot-1';
+    const rawW = typeof obj.width === 'number' && Number.isFinite(obj.width) ? Math.round(obj.width) : 760;
+    const rawH = typeof obj.height === 'number' && Number.isFinite(obj.height) ? Math.round(obj.height) : 480;
+    copy.width = Math.max(32, Math.min(4096, rawW));
+    copy.height = Math.max(32, Math.min(4096, rawH));
+    copy.fitMode =
+      obj.fitMode === 'cover' || obj.fitMode === 'stretch' || obj.fitMode === 'original'
+        ? obj.fitMode
+        : 'contain';
   }
 
   if (copy.kind === 'group') {

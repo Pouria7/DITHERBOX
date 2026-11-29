@@ -176,3 +176,31 @@ The engine is **pull-based** and does not own an internal `requestAnimationFrame
 - **`onChange(listener)`**: Subscribes to `load`, non-silent `update`, and `apply` events; returns an unsubscribe function.
 - **`validateAllShaders()`**: Compiles all built-in generators, utilities, and effect passes; returns `{ ok, total, errors }`.
 - **`dispose()`**: Frees all WebGL programs, framebuffers, cached textures, and listeners.
+
+---
+
+## HTML Element Layer & HTML-in-Canvas (Experimental)
+
+Studio projects can include `HtmlLayer` slots (`kind: 'html'`) identified by a developer-chosen `elementId`. Inside the Studio editor, unbound HTML slots render a placeholder mockup card so designers can still position the slot and stack GPU effects. In host web applications, bind live DOM elements by `elementId`:
+
+```ts
+const htmlSlot = document.getElementById('hero-widget');
+
+engine.bindElement('hero-widget', htmlSlot, {
+  // Optional fallback CanvasImageSource when Chromium HTML-in-Canvas is unavailable
+  fallbackSource: () => offscreenMirrorCanvas,
+});
+
+// Chromium HTML-in-Canvas fires 'paint' on <canvas content="drawable" layoutsubtree>
+canvas.addEventListener('paint', () => {
+  engine.markElementDirty('hero-widget');
+  engine.renderFrame();
+});
+```
+
+| Method | Description |
+| :--- | :--- |
+| `bindElement(elementId, element, options?)` | Associates a live DOM node (or `null` to unbind) and optional `fallbackSource` with any `HtmlLayer` sharing that `elementId`. |
+| `unbindElement(elementId)` | Removes the DOM binding and reverts the slot to its placeholder mockup. |
+| `markElementDirty(elementId?)` | Invalidates the cached DOM texture (for a specific `elementId` or all bound elements) and marks the engine dirty. |
+| `getHtmlInCanvasSupport()` | Returns `{ webgl, canvas2d, supported }` indicating Chromium native `texElementSubImage2D` / `texElementImage2D` / `drawElementImage` availability. |

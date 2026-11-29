@@ -6,6 +6,7 @@ import type {
   GeneratorKind,
   GeneratorLayer,
   GroupLayer,
+  HtmlLayer,
   ImageLayer,
   Layer,
   MaskConfig,
@@ -190,6 +191,25 @@ export function createAdjustmentLayer(name = 'Adjustment FX'): AdjustmentLayer {
     blendMode: 'normal',
     transform: defaultTransform(),
     effects: [],
+  };
+}
+
+export function createHtmlLayer(overrides?: Partial<HtmlLayer>): HtmlLayer {
+  return {
+    id: nextId('lyr'),
+    name: overrides?.name ?? 'HTML Slot',
+    kind: 'html',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    transform: defaultTransform(),
+    effects: [],
+    elementId: 'dom-slot-1',
+    width: 760,
+    height: 480,
+    fitMode: 'contain',
+    ...overrides,
   };
 }
 

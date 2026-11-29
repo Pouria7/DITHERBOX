@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DETROIT // 313 MP3 AUDIO SLEEVE — DITHERBOX Engine Demo</title>
+    <style>
+      body {
+        background: #0b0b0d;
+        color: #f4efe4;
+      }
+      .shell {
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 20px 18px 48px;
+      }
+      .top-band {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        padding: 16px 0 20px;
+        border-bottom: 2px solid #f4efe4;
+      }
+      .cat-code {
+        color: #ff5cc8;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        margin-bottom: 6px;
+      }
+      .title {
+        font-family: var(--font-poster);
+        font-size: clamp(42px, 6.2vw, 78px);
+        line-height: 0.9;
+        margin: 0;
+        text-transform: uppercase;
+      }
+      .bpm-pill {
+        border: 1.5px solid #ff5cc8;
+        color: #ff5cc8;
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+      .sleeve-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr);
+        gap: 24px;
+        margin-top: 24px;
+        align-items: start;
+      }
+      .vinyl-sleeve {
+        border: 2px solid #f4efe4;
+        background: #141417;
+        padding: 12px;
+        box-shadow: 6px 6px 0 #ff5cc8;
+        margin: 0;
+      }
+      .vinyl-sleeve canvas {
+        width: 100%;
+        height: auto;
+        display: block;
+        border: 1.5px solid #f4efe4;
+      }
+      .sleeve-foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 8px;
+        font-size: 10px;
+        color: #b8b2a6;
+      }
+      .rack-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .rack-unit {
+        border: 2px solid #f4efe4;
+        background: #141417;
+        padding: 14px;
+        box-shadow: 4px 4px 0 #f4efe4;
+      }
+      .rack-unit h2 {
+        font-family: var(--font-display);
+        font-size: 18px;
+        letter-spacing: 0.08em;
+        margin: 0 0 10px;
+        color: #ff5cc8;
+        text-transform: uppercase;
+      }
+      .track-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 9px;
+        border: 1px solid #3c3c45;
+        background: #09090b;
+        font-size: 10px;
+        margin-bottom: 10px;
+      }
+      .btn-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .btn-pair.mt8 {
+        margin-top: 8px;
+      }
+      .ctrl-btn {
+        border: 1.5px solid #f4efe4;
+        background: #1f1f24;
+        color: #f4efe4;
+        padding: 9px 10px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        text-transform: uppercase;
+        text-align: center;
+      }
+      .ctrl-btn.is-active,
+      .ctrl-btn:hover {
+        background: #ff5cc8;
+        color: #111111;
+        border-color: #ff5cc8;
+      }
+      .hidden-file {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .meter-strip {
+        display: grid;
+        grid-template-columns: repeat(16, 1fr);
+        gap: 3px;
+        height: 46px;
+        align-items: end;
+        margin-top: 12px;
+        padding: 6px;
+        border: 1px solid #35353c;
+        background: #09090b;
+      }
+      .eq-bar {
+        background: #ff5cc8;
+        min-height: 3px;
+        height: 10%;
+        transition: height 40ms linear;
+      }
+      .ctrl-row {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-top: 12px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .ctrl-head {
+        display: flex;
+        justify-content: space-between;
+      }
+      .quote-card {
+        border-left: 3px solid #ff6a1a;
+        padding-left: 12px;
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 14px;
+        line-height: 1.65;
+        margin: 0;
+      }
+      .quote-card cite {
+        display: block;
+        margin-top: 6px;
+        font-family: var(--font-mono);
+        font-style: normal;
+        font-size: 10px;
+        color: #ff6a1a;
+        text-transform: uppercase;
+      }
+      .liner-notes {
+        margin-top: 28px;
+        border-top: 2px solid #f4efe4;
+        padding-top: 18px;
+      }
+      .liner-notes h2 {
+        font-family: var(--font-display);
+        font-size: 22px;
+        letter-spacing: 0.08em;
+        margin: 0 0 12px;
+        text-transform: uppercase;
+      }
+      .ref-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .ref-card {
+        border: 1.5px solid #f4efe4;
+        background: #141417;
+        padding: 12px;
+      }
+      .ref-tag {
+        font-size: 9px;
+        font-weight: 700;
+        color: #ff6a1a;
+        letter-spacing: 0.08em;
+      }
+      .ref-card h3 {
+        font-family: var(--font-display);
+        font-size: 17px;
+        margin: 4px 0 6px;
+        text-transform: uppercase;
+      }
+      .ref-card p {
+        margin: 0;
+        font-size: 11px;
+        color: #cfc8ba;
+        line-height: 1.55;
+      }
+      @media (max-width: 860px) {
+        .sleeve-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="demo-nav" aria-label="Demo Navigation">
+      <div class="demo-nav-links">
+        <a class="nav-pill" href="/">&larr; DITHERBOX STUDIO</a>
+        <a class="nav-pill" href="/demos/1bit-dossier.html">01 · 1-BIT PARALLAX</a>
+        <a class="nav-pill" href="/demos/detroit-synth.html" aria-current="page">02 · 313 MP3 SLEEVE</a>
+        <a class="nav-pill" href="/demos/crt-archive.html">03 · CRT MOUSE LOOK</a>
+      </div>
+      <span>MP3 ANALYSERNODE &middot; { SILENT: TRUE }</span>
+    </nav>
+
+    <main class="shell">
+      <header class="top-band">
+        <div>
+          <div class="cat-code">UR-313 // REAL MP3 SPECTRUM &amp; ZERO-CLONE TELEMETRY</div>
+          <h1 class="title">Detroit 313 MP3 Sleeve</h1>
+        </div>
+        <div class="bpm-pill" id="audio-status">MP3 DECK &middot; READY</div>
+      </header>
+
+      <section class="sleeve-grid">
+        <figure class="vinyl-sleeve">
+          <canvas id="stage-canvas" width="1000" height="1000" aria-label="Audio-reactive Detroit Techno vinyl artwork"></canvas>
+          <figcaption class="sleeve-foot">
+            <span>UPDATE(&#39;...DISTANCE&#39;, BASS, &#123; SILENT: TRUE &#125;)</span>
+            <span id="telemetry-readout">BASS 0.00 &middot; RGB 6PX</span>
+          </figcaption>
+        </figure>
+
+        <div class="rack-col">
+          <section class="rack-unit" aria-label="MP3 Deck and Engine Controls">
+            <h2>313 MP3 Deck &amp; FFT</h2>
+            <audio id="deck-audio" src="/audio/electro-sketch.mp3" loop preload="metadata"></audio>
+
+            <div class="track-banner">
+              <strong id="track-name">ELECTRO SKETCH.MP3 (CC-BY)</strong>
+              <span id="time-readout">0:00 / 0:00</span>
+            </div>
+
+            <div class="btn-pair">
+              <button type="button" id="mp3-btn" class="ctrl-btn">PLAY MP3</button>
+              <button type="button" id="load-mp3-btn" class="ctrl-btn">LOAD OWN MP3</button>
+            </div>
+            <input id="mp3-file" type="file" accept="audio/*" class="hidden-file" />
+
+            <div class="btn-pair mt8">
+              <button type="button" id="visual-btn" class="ctrl-btn is-active">PAUSE VISUALS</button>
+              <span class="ctrl-btn" style="cursor: default; opacity: 0.75;">FFT 128-BIN</span>
+            </div>
+
+            <label class="ctrl-row">
+              <span class="ctrl-head">
+                <span>TRACK SCRUBBER</span>
+              </span>
+              <input id="seek-range" type="range" min="0" max="100" step="0.1" value="0" />
+            </label>
+
+            <div class="meter-strip" id="meter-strip" aria-hidden="true"></div>
+
+            <label class="ctrl-row">
+              <span class="ctrl-head">
+                <span>AUDIO REACTIVITY GAIN</span>
+                <span id="gain-val">1.00&times;</span>
+              </span>
+              <input id="gain-range" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+            </label>
+          </section>
+
+          <section class="rack-unit" aria-label="Live API Usage">
+            <h2>Live JSON + Update Usage</h2>
+            <pre class="api-snippet" id="api-snippet"></pre>
+          </section>
+
+          <section class="rack-unit">
+            <blockquote class="quote-card">
+              &ldquo;When factories fall silent, the drum machines inherit the rhythm of the assembly line.&rdquo;
+              <cite>Belleville Three &amp; Underground Resistance Liner Ethos, Detroit</cite>
+            </blockquote>
+          </section>
+
+          <section class="rack-unit">
+            <blockquote class="quote-card">
+              &ldquo;In deep water there are no borders—only pressure gradients and sonar pulses.&rdquo;
+              <cite>Inspired by Drexciya &amp; Sub-Bass Machine Mythology</cite>
+            </blockquote>
+          </section>
+        </div>
+      </section>
+
+      <section class="liner-notes" aria-label="Sonic and Design Influences">
+        <h2>Sleeve Influences &amp; Audio Credit</h2>
+        <div class="ref-grid">
+          <article class="ref-card">
+            <div class="ref-tag">INCLUDED TRACK // CC-BY 4.0</div>
+            <h3>Electro Sketch — Kevin MacLeod</h3>
+            <p>
+              Real dark electro MP3 bundled in <code>/audio/electro-sketch.mp3</code> (incompetech.com, Creative Commons By Attribution 4.0) or upload any local MP3.
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">MUSIC // DETROIT // 1990s</div>
+            <h3>Underground Resistance &amp; Drexciya</h3>
+            <p>
+              Anonymous stencil-printed 12-inch sleeves, hard acid basslines, and Afrofuturist underwater lore pressed straight into vinyl.
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">DESIGN // SHEFFIELD // 1996</div>
+            <h3>The Designers Republic &amp; WipEout</h3>
+            <p>
+              Industrial warning glyphs, sharp coordinate bars, and hyper-saturated fluorescent spot inks over deep charcoal voids.
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">CINEMA // 1982 &amp; 1988</div>
+            <h3>Blade Runner &amp; Akira</h3>
+            <p>
+              Sodium-vapor rain, neon scan-lines, and optical chromatic fringe across nocturnal megacity billboards.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/demos/detroit-synth.ts"></script>
+  </body>
+</html>

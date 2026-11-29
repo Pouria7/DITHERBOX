@@ -4,6 +4,7 @@ import {
   createDefaultMask,
   createGeneratorLayer,
   createGroupLayer,
+  createHtmlLayer,
   createMaskGroupLayer,
   createShapeLayer,
   getEffectDefinition,
@@ -137,6 +138,50 @@ describe('Project Serialization & Built-In Samples', () => {
       expect(rGrp.children.length).toBe(3);
       expect(rGrp.children[0]!.invertGroupMask).toBe(true);
       expect(rGrp.children[1]!.invertGroupMask).toBeUndefined();
+    }
+  });
+
+  it('normalizes and round-trips HtmlLayer with clamping and elementId defaults', () => {
+    const proj = createBlankProject(1080, 1080, false);
+    const html = createHtmlLayer({
+      elementId: 'custom-card',
+      width: 640,
+      height: 360,
+      fitMode: 'cover',
+    });
+    const invalidRawHtml = {
+      id: 'lyr-raw-html',
+      name: 'Raw HTML',
+      kind: 'html',
+      elementId: '   ',
+      width: 8,
+      height: 99999,
+      fitMode: 'invalid-mode',
+      effects: [],
+    };
+    proj.layers = [html];
+    const jsonObj = JSON.parse(serializeProject(proj));
+    jsonObj.layers.push(invalidRawHtml);
+
+    const restored = parseAndValidateProject(JSON.stringify(jsonObj));
+    expect(restored.layers.length).toBe(2);
+
+    const first = restored.layers[0]!;
+    expect(first.kind).toBe('html');
+    if (first.kind === 'html') {
+      expect(first.elementId).toBe('custom-card');
+      expect(first.width).toBe(640);
+      expect(first.height).toBe(360);
+      expect(first.fitMode).toBe('cover');
+    }
+
+    const second = restored.layers[1]!;
+    expect(second.kind).toBe('html');
+    if (second.kind === 'html') {
+      expect(second.elementId).toBe('dom-slot-1');
+      expect(second.width).toBe(32);
+      expect(second.height).toBe(4096);
+      expect(second.fitMode).toBe('contain');
     }
   });
 });

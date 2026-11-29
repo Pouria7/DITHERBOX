@@ -37,7 +37,7 @@
   // Visual box size in document px before transform scale
   let baseDims = $derived.by(() => {
     if (!layer) return { w: project.data.width, h: project.data.height };
-    if (layer.kind === 'shape') {
+    if (layer.kind === 'shape' || layer.kind === 'html') {
       return { w: Math.max(40, layer.width), h: Math.max(40, layer.height) };
     }
     if (layer.kind === 'text') {

@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "id": "demo-detroit-313",
+  "name": "Detroit 313 MP3 Sleeve",
+  "width": 1000,
+  "height": 1000,
+  "backgroundColor": "#0B0B0F",
+  "transparentBackground": false,
+  "layers": [
+    {
+      "id": "lyr-chain",
+      "name": "313 Master Chain",
+      "kind": "adjustment",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [
+        {
+          "id": "fx-wave",
+          "effectId": "wave-ripple",
+          "enabled": true,
+          "params": {
+            "mode": 1,
+            "center": {
+              "x": 0.5,
+              "y": 0.48
+            },
+            "amplitude": 0.014,
+            "frequency": 14,
+            "angle": 0,
+            "speed": 1.1
+          },
+          "animations": {}
+        },
+        {
+          "id": "fx-rgb",
+          "effectId": "rgb-split",
+          "enabled": true,
+          "params": {
+            "distance": 6,
+            "angle": 18,
+            "radial": true
+          },
+          "animations": {}
+        },
+        {
+          "id": "fx-bayer",
+          "effectId": "bayer-dither",
+          "enabled": true,
+          "params": {
+            "matrixSize": 4,
+            "pixelSize": 4,
+            "mode": 1,
+            "levels": 4,
+            "spread": 0.9,
+            "bias": 0,
+            "shadowColor": "#0A0810",
+            "highlightColor": "#FF5CC8"
+          },
+          "animations": {}
+        }
+      ]
+    },
+    {
+      "id": "lyr-code",
+      "name": "Catalog Tag",
+      "kind": "text",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": -425,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [],
+      "text": "UR-313 // BELLEVILLE MP3 SPECTRUM",
+      "fontFamily": "JetBrains Mono",
+      "fontSize": 20,
+      "fontWeight": 700,
+      "letterSpacing": 3,
+      "lineHeight": 0.94,
+      "align": "left",
+      "color": "#F4EFE4",
+      "italic": false,
+      "uppercase": false,
+      "maxWidth": 0,
+      "strokeColor": "#ECE6D8",
+      "strokeWidth": 0
+    },
+    {
+      "id": "lyr-title",
+      "name": "Detroit Type",
+      "kind": "text",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 260,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [],
+      "text": "DETROIT\n313",
+      "fontFamily": "Anton",
+      "fontSize": 196,
+      "fontWeight": 400,
+      "letterSpacing": 2,
+      "lineHeight": 0.88,
+      "align": "center",
+      "color": "#FF5CC8",
+      "italic": false,
+      "uppercase": false,
+      "maxWidth": 0,
+      "strokeColor": "#09090D",
+      "strokeWidth": 10
+    },
+    {
+      "id": "lyr-orb",
+      "name": "Sub Bass Disc",
+      "kind": "shape",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": -65,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [],
+      "shapeKind": "ellipse",
+      "fillColor": "#FF6A1A",
+      "strokeColor": "#F4EFE4",
+      "strokeWidth": 10,
+      "width": 440,
+      "height": 440,
+      "cornerRadius": 0,
+      "sides": 6,
+      "innerRadius": 0.45
+    },
+    {
+      "id": "lyr-rings",
+      "name": "Sonar Pulse Rings",
+      "kind": "generator",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [],
+      "generatorKind": "rings",
+      "generatorParams": {
+        "center": {
+          "x": 0.5,
+          "y": 0.44
+        },
+        "count": 9,
+        "softness": 0.65,
+        "falloff": 0.5,
+        "speed": 0.45,
+        "colorA": "#08080D",
+        "colorB": "#FF5CC8"
+      }
+    }
+  ],
+  "globalEffects": []
+}

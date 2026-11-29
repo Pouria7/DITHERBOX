@@ -1,4 +1,5 @@
 import { Compositor } from './engine/Compositor';
+import type { BindElementOptions, HtmlInCanvasSupport } from './engine/LayerRasterizer';
 import { createBlankProject } from './layers/defaults';
 import { applyPatchOpsAtomic, getAtPath, setLeafAtPathFast, type PatchOp } from './patch';
 import { surfaceToBlob, type EngineAssets, type RenderCanvas, type Surface2D } from './platform';
@@ -67,6 +68,10 @@ export interface DitherEngine {
   markDirty(): void;
   preload(): Promise<void>;
   invalidateTextCaches(): void;
+  bindElement(elementId: string, element: unknown | null, options?: BindElementOptions): void;
+  unbindElement(elementId: string): void;
+  markElementDirty(elementId?: string): void;
+  getHtmlInCanvasSupport(): HtmlInCanvasSupport;
   validateAllShaders(): { ok: boolean; total: number; errors: string[] };
   isContextLost(): boolean;
   onChange(listener: (event: EngineChangeEvent) => void): () => void;
@@ -243,6 +248,28 @@ export function createEngine(options: CreateEngineOptions): DitherEngine {
       dirty = true;
     },
 
+    bindElement(elementId: string, element: unknown | null, bindOptions?: BindElementOptions): void {
+      assertAlive();
+      compositor.rasterizer.bindElement(elementId, element, bindOptions);
+      dirty = true;
+    },
+
+    unbindElement(elementId: string): void {
+      assertAlive();
+      compositor.rasterizer.bindElement(elementId, null);
+      dirty = true;
+    },
+
+    markElementDirty(elementId?: string): void {
+      if (disposed) return;
+      compositor.rasterizer.markElementDirty(elementId);
+      dirty = true;
+    },
+
+    getHtmlInCanvasSupport(): HtmlInCanvasSupport {
+      return compositor.rasterizer.getHtmlInCanvasSupport();
+    },
+
     validateAllShaders(): { ok: boolean; total: number; errors: string[] } {
       return compositor.validateAllShaders();
     },
@@ -262,6 +289,7 @@ export function createEngine(options: CreateEngineOptions): DitherEngine {
       if (disposed) return;
       disposed = true;
       listeners.clear();
+      compositor.rasterizer.clearBoundElements();
       compositor.dispose();
     },
   };

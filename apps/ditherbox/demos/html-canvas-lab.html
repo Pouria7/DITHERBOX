@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HTML-in-Canvas Lab — @ditherbox/engine Demo 04</title>
+    <style>
+      :root {
+        --bg: #070b14;
+        --panel: rgba(15, 23, 42, 0.72);
+        --panel-solid: #0f172a;
+        --border: rgba(148, 163, 184, 0.16);
+        --border-strong: rgba(148, 163, 184, 0.3);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #6366f1;
+        --accent-2: #06b6d4;
+        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 14% -8%, rgba(99, 102, 241, 0.22), transparent 65%),
+          radial-gradient(760px 460px at 88% 8%, rgba(6, 182, 212, 0.16), transparent 60%),
+          var(--bg);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        backdrop-filter: blur(14px);
+        background: rgba(7, 11, 20, 0.78);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #6366f1, #06b6d4);
+        box-shadow: 0 0 16px rgba(99, 102, 241, 0.8);
+      }
+
+      .brand-title {
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: -0.01em;
+      }
+
+      .beta-pill {
+        font-family: var(--mono);
+        font-size: 11px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(99, 102, 241, 0.16);
+        border: 1px solid rgba(99, 102, 241, 0.45);
+        color: #c7d2fe;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .nav-btn {
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        transition: all 0.15s ease;
+      }
+
+      .nav-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 24px 56px;
+      }
+
+      .hero-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+
+      .hero-head h1 {
+        margin: 0 0 8px;
+        font-size: clamp(26px, 3.2vw, 38px);
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+      }
+
+      .hero-head p {
+        margin: 0;
+        max-width: 660px;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.55;
+      }
+
+      .support-badge {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        padding: 8px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .support-badge.is-native {
+        border-color: rgba(16, 185, 129, 0.45);
+        background: rgba(16, 185, 129, 0.12);
+        color: #a7f3d0;
+      }
+
+      .support-badge.is-fallback {
+        border-color: rgba(245, 158, 11, 0.35);
+        background: rgba(245, 158, 11, 0.1);
+        color: #fde68a;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      @media (max-width: 920px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--panel);
+        backdrop-filter: blur(18px);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 18px;
+        box-shadow: 0 24px 60px rgba(2, 6, 23, 0.5);
+      }
+
+      .stage-wrap {
+        position: relative;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        background: #050811;
+      }
+
+      #dither-canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1000 / 640;
+      }
+
+      /* Child DOM subtree inside <canvas content="drawable" layoutsubtree> */
+      #hero-widget {
+        width: 780px;
+        padding: 28px;
+        border-radius: 20px;
+        background: linear-gradient(155deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.98));
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        color: #f8fafc;
+        font-family: var(--sans);
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .w-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .w-tag {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(99, 102, 241, 0.22);
+        color: #c7d2fe;
+      }
+
+      .w-title {
+        margin: 0;
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+      }
+
+      .w-sub {
+        margin: 0;
+        font-size: 16px;
+        color: #94a3b8;
+        line-height: 1.45;
+      }
+
+      .w-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+
+      .w-tile {
+        border-radius: 14px;
+        padding: 16px;
+        color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 128px;
+      }
+
+      .w-tile small {
+        font-family: var(--mono);
+        font-size: 11px;
+        opacity: 0.85;
+      }
+
+      .w-tile strong {
+        font-size: 26px;
+        letter-spacing: -0.02em;
+      }
+
+      .section-title {
+        margin: 0 0 12px;
+        font-size: 12px;
+        font-family: var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .pill-btn {
+        font-family: var(--sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--muted);
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .pill-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+
+      .pill-btn.active {
+        color: #ffffff;
+        background: linear-gradient(135deg, var(--accent), #4f46e5);
+        border-color: transparent;
+        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .slider-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .slider-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .slider-head span:last-child {
+        font-family: var(--mono);
+        color: var(--text);
+      }
+
+      input[type='range'] {
+        width: 100%;
+        accent-color: #6366f1;
+        cursor: pointer;
+      }
+
+      .divider {
+        height: 1px;
+        background: var(--border);
+        margin: 16px 0;
+      }
+
+      .action-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .action-btn {
+        font-family: var(--sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text);
+        padding: 8px 13px;
+        border-radius: 10px;
+        border: 1px solid var(--border-strong);
+        background: rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .action-btn:hover {
+        background: rgba(255, 255, 255, 0.11);
+      }
+
+      pre.code-box {
+        margin: 0;
+        padding: 14px;
+        border-radius: 12px;
+        background: #050914;
+        border: 1px solid var(--border);
+        font-family: var(--mono);
+        font-size: 11.5px;
+        line-height: 1.55;
+        color: #cbd5e1;
+        overflow-x: auto;
+      }
+
+      .stack-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-title">@ditherbox/engine</span>
+          <span class="beta-pill">DEMO 04 · HTML-IN-CANVAS (BETA)</span>
+        </div>
+        <nav class="nav-links" aria-label="Demo Navigation">
+          <a class="nav-btn" href="/">Open Studio</a>
+          <a class="nav-btn" href="/demos/1bit-dossier.html">01 Parallax</a>
+          <a class="nav-btn" href="/demos/detroit-synth.html">02 Audio</a>
+          <a class="nav-btn" href="/demos/crt-archive.html">03 Mouse Look</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero-head">
+        <div>
+          <h1>Live DOM Nodes inside WebGL Shaders</h1>
+          <p>
+            Place an <strong>HTML Element Slot</strong> in Studio with a custom bind ID, export the
+            project JSON, and attach any live HTML element in code via
+            <code>engine.bindElement('hero-widget', el)</code>. Uses Chromium’s native
+            HTML-in-Canvas API with a crisp automatic fallback.
+          </p>
+        </div>
+        <div id="support-badge" class="support-badge">Checking Chromium HTML-in-Canvas…</div>
+      </section>
+
+      <section class="grid">
+        <div class="card">
+          <div class="stage-wrap">
+            <canvas id="dither-canvas" content="drawable" layoutsubtree width="1000" height="640">
+              <div id="hero-widget">
+                <div class="w-top">
+                  <span class="w-tag">#hero-widget · LIVE DOM</span>
+                  <span id="w-status" class="w-tag">ACCENT: INDIGO</span>
+                </div>
+                <h2 id="w-heading" class="w-title">Realtime DOM Compositing</h2>
+                <p class="w-sub">
+                  Real HTML cards &amp; typography routed straight into @ditherbox/engine shaders.
+                </p>
+                <div class="w-cards">
+                  <div id="tile-1" class="w-tile" style="background: #4f46e5">
+                    <small>DIV 01 · PULSE</small>
+                    <strong id="tile-count">42 Hits</strong>
+                  </div>
+                  <div id="tile-2" class="w-tile" style="background: #0891b2">
+                    <small>DIV 02 · SHADER</small>
+                    <strong id="tile-mode">Clean</strong>
+                  </div>
+                  <div id="tile-3" class="w-tile" style="background: #e11d48">
+                    <small>DIV 03 · LATENCY</small>
+                    <strong>GPU Zero-Copy</strong>
+                  </div>
+                </div>
+              </div>
+            </canvas>
+          </div>
+        </div>
+
+        <aside class="stack-col">
+          <div class="card control-group">
+            <div>
+              <h2 class="section-title">1. Shader Preset (Lightweight)</h2>
+              <div id="fx-pills" class="pill-row">
+                <button type="button" class="pill-btn active" data-fx="clean">Clean Pass</button>
+                <button type="button" class="pill-btn" data-fx="rgb-split">RGB Chromatic</button>
+                <button type="button" class="pill-btn" data-fx="halftone">Soft Halftone</button>
+                <button type="button" class="pill-btn" data-fx="bayer-dither">1-Bit Matrix</button>
+                <button type="button" class="pill-btn" data-fx="scanlines">CRT Scanlines</button>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="fx-intensity">Effect Intensity</label>
+                <span id="fx-intensity-val">55%</span>
+              </div>
+              <input id="fx-intensity" type="range" min="0" max="100" value="55" />
+            </div>
+
+            <div class="divider"></div>
+
+            <div>
+              <h2 class="section-title">2. Mutate Bound DOM Content</h2>
+              <div class="action-row">
+                <button type="button" class="action-btn" id="btn-pulse">+1 Pulse Counter</button>
+                <button type="button" class="action-btn" id="btn-accent">Cycle Accent</button>
+                <button type="button" class="action-btn" id="btn-title">Swap Headline</button>
+                <button type="button" class="action-btn" id="btn-export">Export PNG</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">3. Developer Usage</h2>
+            <pre class="code-box" id="code-snippet"></pre>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script type="module" src="/demos/html-canvas-lab.ts"></script>
+  </body>
+</html>

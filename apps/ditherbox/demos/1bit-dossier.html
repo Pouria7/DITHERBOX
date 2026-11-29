@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OBRA // 1-BIT PARALLAX — DITHERBOX Engine Demo</title>
+    <style>
+      :root {
+        --bg: #ece6d8;
+        --ink: #111111;
+        --card: #f7f2e7;
+        --muted: #524b40;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        transition: background 120ms steps(2), color 120ms steps(2);
+      }
+      .shell {
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 20px 18px 64px;
+      }
+      .masthead {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 20px;
+        padding: 18px 0 22px;
+        border-bottom: 2px solid currentColor;
+      }
+      .kicker {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .hero-title {
+        font-family: var(--font-poster);
+        font-size: clamp(40px, 6vw, 76px);
+        line-height: 0.92;
+        letter-spacing: 0.02em;
+        margin: 0;
+        text-transform: uppercase;
+      }
+      .lead {
+        font-family: var(--font-serif);
+        font-size: 15px;
+        line-height: 1.65;
+        margin: 0;
+        align-self: end;
+      }
+      .stage-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+        gap: 26px;
+        margin-top: 24px;
+        align-items: start;
+      }
+      .frame-box {
+        position: sticky;
+        top: 20px;
+        border: 2px solid currentColor;
+        background: var(--card);
+        padding: 12px;
+        box-shadow: 6px 6px 0 currentColor;
+        margin: 0;
+      }
+      .frame-box canvas {
+        width: 100%;
+        height: auto;
+        display: block;
+        border: 1.5px solid currentColor;
+        image-rendering: pixelated;
+      }
+      .frame-caption {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 10px;
+        padding-top: 8px;
+        opacity: 0.85;
+      }
+      .side-col {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .panel {
+        border: 2px solid currentColor;
+        background: var(--card);
+        padding: 16px;
+        box-shadow: 4px 4px 0 currentColor;
+      }
+      .panel h2 {
+        font-family: var(--font-display);
+        font-size: 18px;
+        letter-spacing: 0.08em;
+        margin: 0 0 10px;
+        text-transform: uppercase;
+      }
+      .chapter {
+        border: 2px solid currentColor;
+        background: var(--card);
+        padding: 20px 18px;
+        box-shadow: 4px 4px 0 currentColor;
+      }
+      .chapter-num {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        opacity: 0.72;
+        margin-bottom: 6px;
+      }
+      .chapter h3 {
+        font-family: var(--font-display);
+        font-size: 24px;
+        margin: 0 0 10px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .chapter p {
+        font-family: var(--font-serif);
+        font-size: 14px;
+        line-height: 1.75;
+        margin: 0 0 12px;
+      }
+      .chapter p:last-child {
+        margin-bottom: 0;
+      }
+      .palette-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .pal-btn {
+        border: 1.5px solid currentColor;
+        background: transparent;
+        padding: 7px 8px;
+        font-size: 10px;
+        font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .pal-btn[aria-pressed='true'] {
+        box-shadow: inset 0 0 0 2px currentColor;
+        text-decoration: underline;
+      }
+      .swatch-pair {
+        display: inline-flex;
+        border: 1px solid currentColor;
+      }
+      .swatch-pair span {
+        width: 10px;
+        height: 10px;
+        display: block;
+      }
+      .ctrl-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 10px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .ctrl-head {
+        display: flex;
+        justify-content: space-between;
+      }
+      .matrix-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .mat-btn {
+        border: 1.5px solid currentColor;
+        background: transparent;
+        padding: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .mat-btn[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      blockquote.quote {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 14px;
+        line-height: 1.65;
+        border-left: 3px solid currentColor;
+        padding-left: 12px;
+      }
+      .quote cite {
+        display: block;
+        margin-top: 6px;
+        font-style: normal;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        opacity: 0.78;
+      }
+      .ref-section {
+        margin-top: 34px;
+        border-top: 2px solid currentColor;
+        padding-top: 18px;
+      }
+      .ref-heading {
+        font-family: var(--font-display);
+        font-size: 22px;
+        letter-spacing: 0.08em;
+        margin: 0 0 12px;
+        text-transform: uppercase;
+      }
+      .ref-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .ref-card {
+        border: 1.5px solid currentColor;
+        background: var(--card);
+        padding: 12px;
+      }
+      .ref-tag {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        opacity: 0.75;
+      }
+      .ref-card h3 {
+        font-family: var(--font-display);
+        font-size: 17px;
+        margin: 4px 0 6px;
+        text-transform: uppercase;
+      }
+      .ref-card p {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+      @media (max-width: 860px) {
+        .masthead,
+        .stage-grid {
+          grid-template-columns: 1fr;
+        }
+        .frame-box {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="demo-nav" aria-label="Demo Navigation">
+      <div class="demo-nav-links">
+        <a class="nav-pill" href="/">&larr; DITHERBOX STUDIO</a>
+        <a class="nav-pill" href="/demos/1bit-dossier.html" aria-current="page">01 · 1-BIT PARALLAX</a>
+        <a class="nav-pill" href="/demos/detroit-synth.html">02 · 313 MP3 SLEEVE</a>
+        <a class="nav-pill" href="/demos/crt-archive.html">03 · CRT MOUSE LOOK</a>
+      </div>
+      <span>SCROLL PARALLAX &middot; @DITHERBOX/ENGINE</span>
+    </nav>
+
+    <main class="shell">
+      <header class="masthead">
+        <div>
+          <div class="kicker">Dossier No. 01 // Parallax Scroll &amp; 1-Bit Lithography</div>
+          <h1 class="hero-title">Truth in One Bit Per Pixel</h1>
+        </div>
+        <p class="lead">
+          Scroll down the monograph to scrub depth planes across the sticky WebGL viewport—layered rings, rotating maritime seals, and 1-bit Bayer matrices rendered in real time.
+        </p>
+      </header>
+
+      <section class="stage-grid">
+        <figure class="frame-box">
+          <canvas id="stage-canvas" width="900" height="1080" aria-label="Scroll-driven 1-bit parallax canvas"></canvas>
+          <figcaption class="frame-caption">
+            <span>SCROLL-LINKED LAYER PARALLAX</span>
+            <span id="status-readout">SCROLL 0% &middot; MACINTOSH &middot; 8&times;8</span>
+          </figcaption>
+        </figure>
+
+        <div class="side-col">
+          <section class="panel" aria-label="Monitor Emulation Controls">
+            <h2>1-Bit Monitor Emulation</h2>
+            <div class="palette-grid" id="palette-grid"></div>
+
+            <div class="ctrl-row">
+              <span>BAYER MATRIX ORDER</span>
+              <div class="matrix-tabs" id="matrix-tabs">
+                <button type="button" class="mat-btn" data-size="2" aria-pressed="false">2&times;2</button>
+                <button type="button" class="mat-btn" data-size="4" aria-pressed="false">4&times;4</button>
+                <button type="button" class="mat-btn" data-size="8" aria-pressed="true">8&times;8</button>
+              </div>
+            </div>
+
+            <label class="ctrl-row">
+              <span class="ctrl-head">
+                <span>PIXEL CELL SCALE</span>
+                <span id="pixel-val">4px</span>
+              </span>
+              <input id="pixel-range" type="range" min="1" max="12" step="1" value="4" />
+            </label>
+
+            <label class="ctrl-row">
+              <span class="ctrl-head">
+                <span>THRESHOLD BIAS</span>
+                <span id="bias-val">0.00</span>
+              </span>
+              <input id="bias-range" type="range" min="-0.35" max="0.35" step="0.01" value="0" />
+            </label>
+          </section>
+
+          <section class="panel" aria-label="Live API Usage">
+            <h2>Live JSON + Update Usage</h2>
+            <pre class="api-snippet" id="api-snippet"></pre>
+          </section>
+
+          <article class="chapter">
+            <div class="chapter-num">CHAPTER I // ORDERED MATRICES</div>
+            <h3>Light Carved Into Thresholds</h3>
+            <p>
+              Before 24-bit color buffers, engineers discovered a trick from newspaper halftones: arrange thresholds inside a small repeating square so gradients dissolve into structured grain.
+            </p>
+            <p>
+              As you scroll this page, each layer inside the single adjustment stack shifts at its own velocity—yet the entire composite passes through one strict 1-bit Bayer screen.
+            </p>
+          </article>
+
+          <section class="panel">
+            <blockquote class="quote">
+              &ldquo;Constraints are not the enemy of atmosphere; a 1-bit screen forces every shadow to earn its silhouettes.&rdquo;
+              <cite>Exhibition Note &mdash; Ordered Dithering &amp; CRT Lithography, 1984&ndash;2018</cite>
+            </blockquote>
+          </section>
+
+          <article class="chapter">
+            <div class="chapter-num">CHAPTER II // MARITIME LOGBOOK</div>
+            <h3>The Ship at 1-Bit Resolution</h3>
+            <p>
+              Lucas Pope&apos;s <em>Return of the Obra Dinn</em> used custom CRT palettes—Macintosh paper, IBM monochrome blue-white, Zenith P39 phosphor—so every timber plank and wave crest read like an engraved nautical plate.
+            </p>
+            <p>
+              Because Bayer dithering locks its grid to screen coordinates, moving objects shimmer with optical texture while standing typography cuts razor-sharp against the noise floor.
+            </p>
+          </article>
+
+          <section class="panel">
+            <blockquote class="quote">
+              &ldquo;Nothing is truly lost until its index disappears from the logbook.&rdquo;
+              <cite>Inspired by Return of the Obra Dinn (2018)</cite>
+            </blockquote>
+          </section>
+
+          <article class="chapter">
+            <div class="chapter-num">CHAPTER III // HYPERCARD DREAD</div>
+            <h3>MacPaint Patterns &amp; Cosmic Ink</h3>
+            <p>
+              From Bill Atkinson&apos;s 1984 <em>MacPaint</em> fill tiles to <em>World of Horror</em>, square 8&times;8 bitmap patterns proved minimalism can feel claustrophobic, architectural, and intensely tactile.
+            </p>
+          </article>
+
+          <article class="chapter">
+            <div class="chapter-num">CHAPTER IV // SILVER HALIDE</div>
+            <h3>La Jet&eacute;e &amp; Frozen Time</h3>
+            <p>
+              Chris Marker&apos;s 1962 film constructed memory out of monochrome still photographs. Every flash of high-contrast film grain feels like a slide projector clicking through history—one thresholded frame at a time.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="ref-section" aria-label="Cultural Reference Index">
+        <h2 class="ref-heading">Lineage &amp; Field References</h2>
+        <div class="ref-grid">
+          <article class="ref-card">
+            <div class="ref-tag">GAME // 2018 // LUCAS POPE</div>
+            <h3>Return of the Obra Dinn</h3>
+            <p>
+              Proved 1-bit Bayer &amp; blue-noise dithering could carry an entire 3D mystery with selectable vintage CRT monitor palettes (IBM 5151, Zenith, Macintosh).
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">GAME // 2023 // PANSTASZ</div>
+            <h3>World of Horror</h3>
+            <p>
+              Channelled Junji Ito &amp; 1-bit HyperCard Mac aesthetics using stark black-and-white halftone textures and oppressive pixel-locked framing.
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">SOFTWARE // 1984 // BILL ATKINSON</div>
+            <h3>MacPaint Patterns</h3>
+            <p>
+              Before grayscales existed on personal screens, 8&times;8 bit-patterns turned square pixels into crosshatching, stipples, and crisp editorial print.
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">CINEMA // 1962 // CHRIS MARKER</div>
+            <h3>La Jet&eacute;e</h3>
+            <p>
+              A sci-fi time-travel story told almost entirely in stark silver-halide still frames—high-contrast light carving memory out of grain.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/demos/1bit-dossier.ts"></script>
+  </body>
+</html>

@@ -4,6 +4,7 @@ import {
   createEffectInstance,
   createGeneratorLayer,
   createGroupLayer,
+  createHtmlLayer,
 } from '../layers/defaults';
 import {
   applyPatchOpsAtomic,
@@ -103,5 +104,24 @@ describe('@ditherbox/engine JSON Patch & #id Path Resolver', () => {
       ])
     ).toThrow();
     expect(updated.name).toBe('Untitled Project');
+  });
+
+  it('supports HtmlLayer creation and elementId updates via fast update and atomic apply', () => {
+    const proj = createBlankProject(1200, 800);
+    const html = createHtmlLayer({ id: 'lyr-html', elementId: 'hero-widget', width: 700, height: 420 });
+    proj.layers = [html];
+
+    setLeafAtPathFast(proj, 'layers.#lyr-html.elementId', 'card-a');
+    expect(getAtPath(proj, 'layers.#lyr-html.elementId')).toBe('card-a');
+
+    const updated = applyPatchOpsAtomic(proj, [
+      { op: 'replace', path: 'layers.#lyr-html.elementId', value: 'card-b' },
+      { op: 'replace', path: 'layers.#lyr-html.fitMode', value: 'cover' },
+    ]);
+    expect(updated.layers[0]!.kind).toBe('html');
+    if (updated.layers[0]!.kind === 'html') {
+      expect(updated.layers[0]!.elementId).toBe('card-b');
+      expect(updated.layers[0]!.fitMode).toBe('cover');
+    }
   });
 });

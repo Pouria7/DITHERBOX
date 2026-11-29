@@ -6,6 +6,7 @@
     getDefaultParams,
     type BlendMode,
     type GeneratorKind,
+    type HtmlLayer,
     type ImageLayer,
     type ShapeKind,
     type ShapeLayer,
@@ -27,6 +28,7 @@
 
   let replaceFileEl: HTMLInputElement | undefined = $state();
   let textInputEl: HTMLTextAreaElement | undefined = $state();
+  let copiedBindSnippet = $state(false);
 
   export function focusTextEditor(): void {
     ui.inspectorTab = 'layer';
@@ -75,6 +77,31 @@
       project.mutateCoalesced(`shp:${layer.id}:${String(key)}`, apply);
     } else {
       project.commit(apply);
+    }
+  }
+
+  function updateHtmlField<K extends keyof HtmlLayer>(key: K, value: HtmlLayer[K], coalesce = false): void {
+    if (!layer || layer.kind !== 'html') return;
+    const apply = () => {
+      layer[key] = value;
+    };
+    if (coalesce) {
+      project.mutateCoalesced(`html:${layer.id}:${String(key)}`, apply);
+    } else {
+      project.commit(apply);
+    }
+  }
+
+  async function copyBindSnippet(elementId: string): Promise<void> {
+    const code = `engine.bindElement('${elementId}', element);`;
+    try {
+      await navigator.clipboard.writeText(code);
+      copiedBindSnippet = true;
+      setTimeout(() => {
+        copiedBindSnippet = false;
+      }, 1500);
+    } catch {
+      /* ignore clipboard denial */
     }
   }
 
@@ -604,6 +631,85 @@
               onchange={replaceImageFile}
             />
           </div>
+        {:else if layer.kind === 'html'}
+          <div class="insp-section">
+            <div class="section-row">
+              <span class="section-label">HTML ELEMENT SLOT</span>
+              <span class="dev-badge-pill">FOR DEVS · BETA</span>
+            </div>
+
+            <div class="dev-callout" role="note">
+              <div class="dev-callout-title">DEVELOPER INTEGRATION (HTML-IN-CANVAS)</div>
+              <p class="dev-callout-body">
+                Studio renders a placeholder card for styling effects and placement. Export this project's JSON and bind any real DOM node in your web app — rendered directly via Chromium's experimental HTML-in-Canvas API with automatic fallback.
+              </p>
+              <div class="dev-snippet-row">
+                <code class="dev-snippet">engine.bindElement('{layer.elementId || 'dom-slot-1'}', el);</code>
+                <button
+                  type="button"
+                  class="mini-reset"
+                  onclick={() => copyBindSnippet(layer.elementId || 'dom-slot-1')}
+                >
+                  {copiedBindSnippet ? 'COPIED' : 'COPY'}
+                </button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label for="html-bind-id" class="field-label">Bind ID</label>
+              <input
+                id="html-bind-id"
+                type="text"
+                class="studio-input bind-id-input"
+                value={layer.elementId}
+                placeholder="dom-slot-1"
+                oninput={(e) => {
+                  const val = (e.currentTarget as HTMLInputElement).value.trim() || 'dom-slot-1';
+                  updateHtmlField('elementId', val, true);
+                }}
+              />
+            </div>
+
+            <SliderControl
+              id="html-w"
+              label="Slot Width"
+              value={layer.width}
+              min={64}
+              max={2048}
+              step={2}
+              unit="px"
+              onchange={(v) => updateHtmlField('width', v, true)}
+            />
+            <SliderControl
+              id="html-h"
+              label="Slot Height"
+              value={layer.height}
+              min={64}
+              max={2048}
+              step={2}
+              unit="px"
+              onchange={(v) => updateHtmlField('height', v, true)}
+            />
+
+            <div class="field-row">
+              <label for="html-fit" class="field-label">Fit Mode</label>
+              <select
+                id="html-fit"
+                class="studio-select"
+                value={layer.fitMode}
+                onchange={(e) =>
+                  updateHtmlField(
+                    'fitMode',
+                    (e.currentTarget as HTMLSelectElement).value as HtmlLayer['fitMode']
+                  )}
+              >
+                <option value="contain">Contain</option>
+                <option value="cover">Cover</option>
+                <option value="stretch">Stretch</option>
+                <option value="original">Original Size</option>
+              </select>
+            </div>
+          </div>
         {:else if layer.kind === 'group'}
           {@const bottomChild = layer.children[layer.children.length - 1]}
           <div class="insp-section">
@@ -961,6 +1067,65 @@
   .img-meta {
     font-size: 10px;
     color: var(--ink-muted);
+  }
+
+  .dev-badge-pill {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border: 1px solid var(--ink);
+    background: #6366f1;
+    color: #ffffff;
+    letter-spacing: 0.04em;
+  }
+
+  .dev-callout {
+    border: 1.5px solid var(--ink);
+    background: var(--bg-paper);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .dev-callout-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #4f46e5;
+  }
+
+  .dev-callout-body {
+    font-size: 10px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    margin: 0;
+  }
+
+  .dev-snippet-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 5px 6px;
+    border: 1px solid var(--ink);
+  }
+
+  .dev-snippet {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-inline-size: 0;
+  }
+
+  .bind-id-input {
+    inline-size: 145px;
+    font-family: var(--font-mono);
+    font-size: 11px;
   }
 
   .no-selection {

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SIGNAL // CRT MOUSE LOOK — DITHERBOX Engine Demo</title>
+    <style>
+      body {
+        background: #07110b;
+        color: #9dffb8;
+      }
+      .shell {
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 20px 18px 48px;
+      }
+      .hero {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        padding: 16px 0 20px;
+        border-bottom: 2px solid #9dffb8;
+      }
+      .tag {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #ff6a1a;
+        margin-bottom: 6px;
+      }
+      .title {
+        font-family: var(--font-poster);
+        font-size: clamp(38px, 5.8vw, 72px);
+        line-height: 0.92;
+        margin: 0;
+        text-transform: uppercase;
+      }
+      .monitor-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+        gap: 22px;
+        margin-top: 24px;
+        align-items: start;
+      }
+      .crt-bezel {
+        border: 2px solid #9dffb8;
+        background: #030905;
+        padding: 12px;
+        box-shadow: 6px 6px 0 #1f6f3b;
+        margin: 0;
+      }
+      .crt-bezel canvas {
+        width: 100%;
+        height: auto;
+        display: block;
+        border: 1.5px solid #2e844d;
+        cursor: crosshair;
+      }
+      .bezel-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 8px;
+        font-size: 10px;
+        color: #6bc685;
+      }
+      .deck-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .deck-box {
+        border: 2px solid #9dffb8;
+        background: #0b1810;
+        padding: 14px;
+        box-shadow: 4px 4px 0 #1f6f3b;
+      }
+      .deck-box h2 {
+        font-family: var(--font-display);
+        font-size: 18px;
+        letter-spacing: 0.08em;
+        margin: 0 0 10px;
+        text-transform: uppercase;
+      }
+      .chan-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .chan-btn {
+        border: 1.5px solid #9dffb8;
+        background: #06100a;
+        padding: 8px 10px;
+        text-align: left;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .chan-btn[aria-pressed='true'],
+      .chan-btn:hover {
+        background: #9dffb8;
+        color: #041008;
+      }
+      .ctrl-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 12px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .ctrl-head {
+        display: flex;
+        justify-content: space-between;
+      }
+      .action-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .deck-btn {
+        border: 1.5px solid #9dffb8;
+        background: #07130c;
+        padding: 8px;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        text-transform: uppercase;
+      }
+      .deck-btn.is-on,
+      .deck-btn:hover {
+        background: #9dffb8;
+        color: #041008;
+      }
+      .deck-btn.is-cta {
+        background: #ff6a1a;
+        color: #111111;
+        border-color: #ff6a1a;
+      }
+      .quote {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 14px;
+        line-height: 1.65;
+        border-left: 3px solid #ff6a1a;
+        padding-left: 12px;
+      }
+      .quote cite {
+        display: block;
+        margin-top: 6px;
+        font-family: var(--font-mono);
+        font-style: normal;
+        font-size: 10px;
+        color: #ff6a1a;
+        text-transform: uppercase;
+      }
+      .archive-section {
+        margin-top: 28px;
+        border-top: 2px solid #9dffb8;
+        padding-top: 18px;
+      }
+      .archive-section h2 {
+        font-family: var(--font-display);
+        font-size: 22px;
+        letter-spacing: 0.08em;
+        margin: 0 0 12px;
+        text-transform: uppercase;
+      }
+      .ref-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .ref-card {
+        border: 1.5px solid #9dffb8;
+        background: #0b1810;
+        padding: 12px;
+      }
+      .ref-tag {
+        font-size: 9px;
+        font-weight: 700;
+        color: #ff6a1a;
+        letter-spacing: 0.08em;
+      }
+      .ref-card h3 {
+        font-family: var(--font-display);
+        font-size: 17px;
+        margin: 4px 0 6px;
+        text-transform: uppercase;
+      }
+      .ref-card p {
+        margin: 0;
+        font-size: 11px;
+        color: #82d79a;
+        line-height: 1.55;
+      }
+      @media (max-width: 860px) {
+        .monitor-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="demo-nav" aria-label="Demo Navigation">
+      <div class="demo-nav-links">
+        <a class="nav-pill" href="/">&larr; DITHERBOX STUDIO</a>
+        <a class="nav-pill" href="/demos/1bit-dossier.html">01 · 1-BIT PARALLAX</a>
+        <a class="nav-pill" href="/demos/detroit-synth.html">02 · 313 MP3 SLEEVE</a>
+        <a class="nav-pill" href="/demos/crt-archive.html" aria-current="page">03 · CRT MOUSE LOOK</a>
+      </div>
+      <span>PROGRAMMATIC OBJECTS &amp; ENGINE.APPLY(OPS)</span>
+    </nav>
+
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <div class="tag">MONITOR STATION 03 // WEBGL MASK SPOTLIGHT &amp; LENS WARP</div>
+          <h1 class="title">Signal &amp; Mouse Look</h1>
+        </div>
+        <span id="clock-readout" style="font-size: 11px; font-weight: 700;">CH-01 LIVE &middot; 0.0s</span>
+      </header>
+
+      <section class="monitor-grid">
+        <figure class="crt-bezel">
+          <canvas id="stage-canvas" width="1080" height="810" aria-label="WebGL2 Mask Lens & Fisheye Mouse Look Canvas"></canvas>
+          <figcaption class="bezel-meta">
+            <span id="look-readout">LENS UV 0.50, 0.50</span>
+            <span id="ch-caption">MASK GROUP SPOTLIGHT + FISHEYE</span>
+          </figcaption>
+        </figure>
+
+        <div class="deck-col">
+          <section class="deck-box" aria-label="Broadcast Channel and Patch Ops">
+            <h2>Broadcast Deck &amp; Apply() Ops</h2>
+            <div class="chan-list" id="chan-list"></div>
+
+            <label class="ctrl-row">
+              <span class="ctrl-head">
+                <span>SPOTLIGHT MASK SIZE</span>
+                <span id="p1-val">440px</span>
+              </span>
+              <input id="p1-range" type="range" min="180" max="820" step="10" value="440" />
+            </label>
+
+            <label class="ctrl-row">
+              <span class="ctrl-head">
+                <span>SPOTLIGHT FEATHER</span>
+                <span id="p2-val">32px</span>
+              </span>
+              <input id="p2-range" type="range" min="0" max="64" step="2" value="32" />
+            </label>
+
+            <div class="action-pair">
+              <button type="button" id="vhs-btn" class="deck-btn" aria-pressed="false">ADD VHS PASS</button>
+              <button type="button" id="bulge-btn" class="deck-btn is-on" aria-pressed="true">REMOVE BULGE</button>
+            </div>
+
+            <div class="action-pair">
+              <button type="button" id="invert-btn" class="deck-btn" aria-pressed="false">INVERT LENS</button>
+              <button type="button" id="look-btn" class="deck-btn is-on" aria-pressed="true">MOUSE LOOK: ON</button>
+            </div>
+
+            <div class="action-pair">
+              <button type="button" id="play-btn" class="deck-btn">PAUSE SIGNAL</button>
+              <button type="button" id="snap-btn" class="deck-btn is-cta">EXPORT PNG</button>
+            </div>
+          </section>
+
+          <section class="deck-box" aria-label="Live Programmatic API Snippet">
+            <h2>Live Objects + apply() Usage</h2>
+            <pre class="api-snippet" id="api-snippet"></pre>
+          </section>
+
+          <section class="deck-box">
+            <blockquote class="quote">
+              &ldquo;The television screen is the retina of the mind&apos;s eye. Move your cursor across the glass to steer the Mask Group lens.&rdquo;
+              <cite>Broadcast Notes &mdash; Videodrome (1983) &amp; Serial Experiments Lain (1998)</cite>
+            </blockquote>
+          </section>
+        </div>
+      </section>
+
+      <section class="archive-section" aria-label="Analog Cinema, Music and Game References">
+        <h2>Phosphor &amp; Tape Field Index</h2>
+        <div class="ref-grid">
+          <article class="ref-card">
+            <div class="ref-tag">GAME // 2022 // ROSE-ENGINE</div>
+            <h3>Signalis</h3>
+            <p>
+              Broadcast number stations, CRT phosphor glow, stark red/obsidian UI glyphs, and Soviet cassette-futurism telemetry screens.
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">ANIME // 1998 // RYUTARO NAKAMURA</div>
+            <h3>Serial Experiments Lain</h3>
+            <p>
+              Humming CRT monitors, green bitmap terminal overlays, telephone-wire hum, and the Wired bleeding into physical bedrooms.
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">CINEMA // 1983 // DAVID CRONENBERG</div>
+            <h3>Videodrome</h3>
+            <p>
+              Warm CRT warps, magnetic tracking tears, and analog chroma bleed turning pirate UHF broadcasts tactile and hallucinatory.
+            </p>
+          </article>
+          <article class="ref-card">
+            <div class="ref-tag">MUSIC // 2002 // BOARDS OF CANADA</div>
+            <h3>Geogaddi</h3>
+            <p>
+              Sun-bleached educational filmstrips, warbled analog oscillators, and topographic survey lines worn by decades of playback.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/demos/crt-archive.ts"></script>
+  </body>
+</html>

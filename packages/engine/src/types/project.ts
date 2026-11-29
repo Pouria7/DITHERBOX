@@ -163,6 +163,18 @@ export interface AdjustmentLayer extends BaseLayer {
   kind: 'adjustment';
 }
 
+export interface HtmlLayer extends BaseLayer {
+  kind: 'html';
+  /** Developer binding ID used with engine.bindElement(elementId, domElement) */
+  elementId: string;
+  /** Logical box width in document pixels */
+  width: number;
+  /** Logical box height in document pixels */
+  height: number;
+  /** Fit mode for bound DOM element / fallback source */
+  fitMode: 'contain' | 'cover' | 'stretch' | 'original';
+}
+
 export interface GroupLayer extends BaseLayer {
   kind: 'group';
   children: Layer[];
@@ -180,6 +192,7 @@ export type Layer =
   | ImageLayer
   | ShapeLayer
   | AdjustmentLayer
+  | HtmlLayer
   | GroupLayer;
 
 export interface ProjectData {

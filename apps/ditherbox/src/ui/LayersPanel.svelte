@@ -3,6 +3,7 @@
     createAdjustmentLayer,
     createGeneratorLayer,
     createGroupLayer,
+    createHtmlLayer,
     createImageLayer,
     createMaskGroupLayer,
     createShapeLayer,
@@ -198,8 +199,29 @@
     };
   }
 
+  function collectExistingElementIds(layers: Layer[], out = new Set<string>()): Set<string> {
+    for (const l of layers) {
+      if (l.kind === 'html' && l.elementId) {
+        out.add(l.elementId);
+      }
+      if (l.kind === 'group') {
+        collectExistingElementIds(l.children, out);
+      }
+    }
+    return out;
+  }
+
+  function nextHtmlElementId(): string {
+    const used = collectExistingElementIds(project.data.layers);
+    let idx = 1;
+    while (used.has(`dom-slot-${idx}`)) {
+      idx++;
+    }
+    return `dom-slot-${idx}`;
+  }
+
   function addPresetLayer(
-    kind: 'generator' | 'text' | 'shape' | 'adjustment' | 'group' | 'mask-group' | 'image'
+    kind: 'generator' | 'text' | 'shape' | 'adjustment' | 'group' | 'mask-group' | 'image' | 'html'
   ): void {
     addMenuOpen = false;
     if (kind === 'image') {
@@ -214,6 +236,9 @@
       project.addLayer(createShapeLayer('ellipse'));
     } else if (kind === 'adjustment') {
       project.addLayer(createAdjustmentLayer());
+    } else if (kind === 'html') {
+      const elementId = nextHtmlElementId();
+      project.addLayer(createHtmlLayer({ elementId, name: `HTML (${elementId})` }));
     } else if (kind === 'group') {
       project.addLayer(createGroupLayer('Layer Group', []));
     } else if (kind === 'mask-group') {
@@ -405,6 +430,8 @@
         return 'SHP';
       case 'adjustment':
         return 'ADJ';
+      case 'html':
+        return 'HTML';
       case 'group':
         return layer.maskGroup ? 'MSK GRP' : 'GRP';
     }
@@ -478,6 +505,17 @@
         </button>
         <button type="button" role="menuitem" class="menu-item" onclick={() => addPresetLayer('adjustment')}>
           <span class="badge">ADJ</span> Adjustment FX Layer
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          class="menu-item menu-item-dev"
+          onclick={() => addPresetLayer('html')}
+          title="Developer slot: bind a live DOM element in code with engine.bindElement()"
+        >
+          <span class="badge badge-dev">HTML</span>
+          <span>HTML Element Slot</span>
+          <span class="dev-pill">DEV</span>
         </button>
         <button type="button" role="menuitem" class="menu-item" onclick={() => addPresetLayer('group')}>
           <span class="badge">GRP</span> Folder Group
@@ -599,7 +637,10 @@
                   {layer.expanded ? '▾' : '▸'}
                 </button>
               {/if}
-              <span class="kind-chip">{getLayerBadge(layer)}</span>
+              <span class="kind-chip" class:is-dev={layer.kind === 'html'}>{getLayerBadge(layer)}</span>
+              {#if layer.kind === 'html'}
+                <span class="dev-role-chip" title="Developer DOM slot — bind via engine.bindElement()">DEV</span>
+              {/if}
               {#if maskRole.role === 'mask-source'}
                 <span class="mask-role-chip" title="Mask source for layers above in group">MASK</span>
               {/if}
@@ -628,6 +669,7 @@
                 >
                   <span class="layer-name">{layer.name}</span>
                   <span class="layer-meta">
+                    {layer.kind === 'html' ? `#${layer.elementId} · ` : ''}
                     {layer.blendMode !== 'normal' ? layer.blendMode.toUpperCase() + ' · ' : ''}
                     {Math.round(layer.opacity * 100)}%
                     {#if layer.effects.length > 0}
@@ -850,6 +892,28 @@
     background: var(--bg-recessed);
     color: var(--ink);
     flex-shrink: 0;
+  }
+
+  .badge-dev,
+  .kind-chip.is-dev {
+    background: #6366f1;
+    color: #ffffff;
+  }
+
+  .dev-pill,
+  .dev-role-chip {
+    margin-inline-start: auto;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 4px;
+    border: 1px solid var(--ink);
+    background: #0f172a;
+    color: #a5b4fc;
+    flex-shrink: 0;
+  }
+
+  .dev-role-chip {
+    margin-inline-start: 0;
   }
 
   .layer-list {

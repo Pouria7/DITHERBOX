@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "id": "demo-1bit-monograph",
+  "name": "1-Bit Monograph",
+  "width": 900,
+  "height": 1080,
+  "backgroundColor": "#111111",
+  "transparentBackground": false,
+  "layers": [
+    {
+      "id": "lyr-quantize",
+      "name": "Master 1-Bit Quantize",
+      "kind": "adjustment",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [
+        {
+          "id": "fx-bayer",
+          "effectId": "bayer-dither",
+          "enabled": true,
+          "params": {
+            "matrixSize": 8,
+            "pixelSize": 4,
+            "mode": 0,
+            "levels": 2,
+            "spread": 1,
+            "bias": 0,
+            "shadowColor": "#111111",
+            "highlightColor": "#EFE9DB"
+          },
+          "animations": {}
+        }
+      ]
+    },
+    {
+      "id": "lyr-stamp",
+      "name": "Archive Code",
+      "kind": "text",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": -450,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [],
+      "text": "BAYER ORDERED MATRIX // PARALLAX SCROLL",
+      "fontFamily": "JetBrains Mono",
+      "fontSize": 20,
+      "fontWeight": 700,
+      "letterSpacing": 3,
+      "lineHeight": 0.94,
+      "align": "left",
+      "color": "#FFFFFF",
+      "italic": false,
+      "uppercase": false,
+      "maxWidth": 0,
+      "strokeColor": "#ECE6D8",
+      "strokeWidth": 0
+    },
+    {
+      "id": "lyr-title",
+      "name": "Obra Headline",
+      "kind": "text",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 260,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [],
+      "text": "1803\nOBRA\nLOG",
+      "fontFamily": "Anton",
+      "fontSize": 168,
+      "fontWeight": 400,
+      "letterSpacing": 1,
+      "lineHeight": 0.9,
+      "align": "left",
+      "color": "#FFFFFF",
+      "italic": false,
+      "uppercase": false,
+      "maxWidth": 760,
+      "strokeColor": "#000000",
+      "strokeWidth": 8
+    },
+    {
+      "id": "lyr-compass",
+      "name": "Compass Seal",
+      "kind": "shape",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": -115,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0
+      },
+      "effects": [],
+      "shapeKind": "star",
+      "fillColor": "#FFFFFF",
+      "strokeColor": "#000000",
+      "strokeWidth": 6,
+      "width": 390,
+      "height": 390,
+      "cornerRadius": 0,
+      "sides": 12,
+      "innerRadius": 0.36
+    },
+    {
+      "id": "lyr-rings",
+      "name": "Maritime Waves",
+      "kind": "generator",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1.35,
+        "scaleY": 1.35,
+        "rotation": 0
+      },
+      "effects": [],
+      "generatorKind": "rings",
+      "generatorParams": {
+        "center": {
+          "x": 0.5,
+          "y": 0.38
+        },
+        "count": 6,
+        "softness": 0.85,
+        "falloff": 0.72,
+        "speed": 0.22,
+        "colorA": "#080808",
+        "colorB": "#E8E8E8"
+      }
+    }
+  ],
+  "globalEffects": []
+}
