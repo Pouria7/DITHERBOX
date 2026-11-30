@@ -2,9 +2,32 @@
   "name": "@ditherbox/engine",
   "version": "0.1.0",
   "description": "Headless WebGL2 compositing, dithering, and procedural shader engine for DITHERBOX projects.",
+  "license": "MIT",
+  "author": "Pouria7",
+  "homepage": "https://myditherbox.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Pouria7/DITHERBOX.git",
+    "directory": "packages/engine"
+  },
+  "bugs": {
+    "url": "https://github.com/Pouria7/DITHERBOX/issues"
+  },
+  "keywords": [
+    "webgl2",
+    "dithering",
+    "shader",
+    "halftone",
+    "risograph",
+    "canvas",
+    "graphics",
+    "ditherbox"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "jsdelivr": "./dist/ditherbox-engine.iife.min.js",
+  "unpkg": "./dist/ditherbox-engine.iife.min.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -16,12 +39,16 @@
     "dist",
     "README.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ./scripts/build-iife.mjs",
     "check": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
+    "esbuild": "^0.25.0",
     "typescript": "^5.9.3"
   }
 }

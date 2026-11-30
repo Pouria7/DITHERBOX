@@ -2,6 +2,25 @@
   "name": "ditherbox-mcp",
   "version": "0.1.0",
   "description": "Local zero-config MCP server for controlling DITHERBOX Studio via WebSocket.",
+  "license": "MIT",
+  "author": "Pouria7",
+  "homepage": "https://myditherbox.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Pouria7/DITHERBOX.git",
+    "directory": "packages/mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/Pouria7/DITHERBOX/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ditherbox",
+    "webgl2",
+    "dithering",
+    "ai-agent"
+  ],
   "type": "module",
   "bin": {
     "ditherbox-mcp": "./dist/cli.js"
@@ -19,6 +38,9 @@
     "dist",
     "README.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "node ./scripts/build.mjs && tsc -p tsconfig.build.json --emitDeclarationOnly",
     "check": "tsc --noEmit -p tsconfig.json",

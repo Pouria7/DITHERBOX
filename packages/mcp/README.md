@@ -31,7 +31,7 @@ When running locally inside this monorepo before npm publish, point `"args"` at 
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DITHERBOX_STUDIO_URL` | `http://localhost:5173` | URL opened automatically when no browser tab is connected |
+| `DITHERBOX_STUDIO_URL` | `https://myditherbox.vercel.app` | URL opened automatically when no browser tab is connected |
 | `DITHERBOX_WS_PORT` | `41937` | Localhost WebSocket bridge port |
 | `DITHERBOX_CONNECT_TIMEOUT_MS` | `20000` | Max wait time for Studio tab to connect after auto-launch |
 

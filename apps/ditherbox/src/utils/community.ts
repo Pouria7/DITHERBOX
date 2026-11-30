@@ -3,8 +3,7 @@ import { REPO_URL } from './demos';
 export const GITHUB_STAR_URL = REPO_URL;
 export const GITHUB_FEEDBACK_URL = 'https://github.com/Pouria7/DITHERBOX/issues/new';
 
-// TODO: Update DEFAULT_PUBLIC_APP_URL with the live *.vercel.app URL once deployed in Phase 3.
-export const DEFAULT_PUBLIC_APP_URL = 'https://github.com/Pouria7/DITHERBOX';
+export const DEFAULT_PUBLIC_APP_URL = 'https://myditherbox.vercel.app';
 
 export type ShareMedium = 'export_share' | 'about_share' | 'x_share';
 

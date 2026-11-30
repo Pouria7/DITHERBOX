@@ -1,8 +1,7 @@
 import { spawn } from 'node:child_process';
 import { DEFAULT_WS_PORT } from './protocol';
 
-// TODO: Replace DEFAULT_STUDIO_URL with the deployed production DITHERBOX website URL once hosted.
-export const DEFAULT_STUDIO_URL = 'http://localhost:5173';
+export const DEFAULT_STUDIO_URL = 'https://myditherbox.vercel.app';
 
 export function resolveStudioUrl(wsPort: number): string {
   const raw = process.env.DITHERBOX_STUDIO_URL?.trim() || DEFAULT_STUDIO_URL;
