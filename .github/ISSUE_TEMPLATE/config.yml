@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Open DITHERBOX Studio Live
+    url: https://myditherbox.vercel.app
+    about: Launch the live WebGL2 studio in your browser

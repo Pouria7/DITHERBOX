@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a rendering issue, UI bug, or engine crash in DITHERBOX
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting a bug! Please share your environment details below so we can reproduce it quickly.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Describe the bug
+      description: What happened, and what did you expect to happen?
+      placeholder: E.g., Exporting WebM on a 2048x2048 project throws an error...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce this?
+      placeholder: |
+        1. Open DITHERBOX Studio
+        2. Add layer / effect '...'
+        3. Click '...'
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser & GPU / OS
+      description: DITHERBOX runs WebGL2 locally on your GPU. Check the bottom-right GPU label in the status bar.
+      placeholder: "e.g., Chrome 136 on Windows 11, NVIDIA RTX 3060"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors / Screenshots (optional)
+      description: Any errors from DevTools Console or exported project JSON snippet.
