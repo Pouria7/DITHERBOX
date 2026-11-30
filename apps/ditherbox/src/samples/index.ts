@@ -528,6 +528,8 @@ export function createSampleTopoSynth(): ProjectData {
     maxWidth: 940,
     color: '#FFF1E8',
     transform: { x: 0, y: 560, scaleX: 1, scaleY: 1, rotation: 0 },
+    strokeWidth:5,
+    strokeColor :'#5D5B58'
   });
 
   const terrain = createGeneratorLayer(
