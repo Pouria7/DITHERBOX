@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { DitherEngine } from '@ditherbox/engine';
-  import { project } from '../../stores/project.svelte';
+  import { clonePlain, project } from '../../stores/project.svelte';
   import { ui } from '../../stores/ui.svelte';
+  import { DEMO_PAGES, ENGINE_README_URL } from '../../utils/demos';
   import { attachDialogLightDismiss } from '../../utils/dialogPolyfill';
   import {
     exportAnimatedGif,
@@ -10,6 +11,7 @@
     exportStillImage,
     type StillFormat,
   } from '../../utils/exporter';
+  import { exportWebHtml, exportWebZip } from '../../utils/webExporter';
 
   interface Props {
     engine: DitherEngine | null;
@@ -18,7 +20,7 @@
   let { engine }: Props = $props();
 
   let dialogEl: HTMLDialogElement | undefined = $state();
-  let mode = $state<'still' | 'loop'>('still');
+  let mode = $state<'still' | 'loop' | 'web'>('still');
 
   let format = $state<StillFormat>('image/png');
   let scaleMode = $state<'1' | '2' | '4' | 'custom'>('1');
@@ -30,6 +32,10 @@
   let loopFormat = $state<'gif' | 'webm'>('gif');
   let durationSec = $state(3);
   let fps = $state(20);
+
+  let webPackage = $state<'html' | 'zip'>('html');
+  let inlineJson = $state(true);
+
   let exporting = $state(false);
   let progress = $state(0);
   let errorMsg = $state('');
@@ -44,6 +50,12 @@
       ? Math.max(64, Math.min(4096, Math.round(customH)))
       : Math.min(4096, project.data.height * Number(scaleMode))
   );
+
+  let ctaLabel = $derived.by(() => {
+    if (exporting) return mode === 'web' ? 'PACKAGING...' : 'RENDERING...';
+    if (mode === 'web') return webPackage === 'html' ? 'DOWNLOAD HTML' : 'DOWNLOAD ZIP';
+    return 'DOWNLOAD EXPORT';
+  });
 
   export function open(): void {
     customW = project.data.width;
@@ -61,12 +73,13 @@
   });
 
   async function runExport(): Promise<void> {
-    if (!engine || exporting) return;
+    if (exporting) return;
+    if (mode !== 'web' && !engine) return;
     exporting = true;
     errorMsg = '';
     progress = 0;
     try {
-      if (mode === 'still') {
+      if (mode === 'still' && engine) {
         await exportStillImage(engine, project.data, ui.timeSec, {
           format,
           width: outWidth,
@@ -75,26 +88,37 @@
           transparentBackground: transparentBg && format !== 'image/jpeg',
         });
         ui.announce(`Exported ${outWidth}×${outHeight} still image`);
-      } else if (loopFormat === 'gif') {
-        await exportAnimatedGif(engine, project.data, {
-          format: 'gif',
-          width: Math.min(1080, outWidth),
-          height: Math.min(1080, outHeight),
-          durationSec,
-          fps,
-          onProgress: (r) => (progress = r),
-        });
-        ui.announce('Exported animated GIF loop');
-      } else {
-        await exportAnimatedWebm(engine, project.data, {
-          format: 'webm',
-          width: outWidth,
-          height: outHeight,
-          durationSec,
-          fps,
-          onProgress: (r) => (progress = r),
-        });
-        ui.announce('Exported animated WebM video');
+      } else if (mode === 'loop' && engine) {
+        if (loopFormat === 'gif') {
+          await exportAnimatedGif(engine, project.data, {
+            format: 'gif',
+            width: Math.min(1080, outWidth),
+            height: Math.min(1080, outHeight),
+            durationSec,
+            fps,
+            onProgress: (r) => (progress = r),
+          });
+          ui.announce('Exported animated GIF loop');
+        } else {
+          await exportAnimatedWebm(engine, project.data, {
+            format: 'webm',
+            width: outWidth,
+            height: outHeight,
+            durationSec,
+            fps,
+            onProgress: (r) => (progress = r),
+          });
+          ui.announce('Exported animated WebM video');
+        }
+      } else if (mode === 'web') {
+        const snap = clonePlain(project.data);
+        if (webPackage === 'html') {
+          await exportWebHtml(snap, { inlineJson });
+          ui.announce('Exported standalone HTML page');
+        } else {
+          await exportWebZip(snap, { inlineJson });
+          ui.announce('Exported standalone Web ZIP package');
+        }
       }
       dialogEl?.close();
     } catch (err) {
@@ -124,7 +148,7 @@
       aria-selected={mode === 'still'}
       onclick={() => (mode = 'still')}
     >
-      STILL IMAGE (PNG / JPG / WEBP)
+      STILL IMAGE
     </button>
     <button
       type="button"
@@ -133,11 +157,20 @@
       aria-selected={mode === 'loop'}
       onclick={() => (mode = 'loop')}
     >
-      ANIMATED LOOP (GIF / WEBM)
+      ANIMATED LOOP
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="dlg-tab"
+      aria-selected={mode === 'web'}
+      onclick={() => (mode = 'web')}
+    >
+      WEB (HTML)
     </button>
   </div>
 
-  <div class="dlg-body">
+  <div class="dlg-body panel-scroll">
     {#if mode === 'still'}
       <div class="form-row">
         <label for="exp-fmt">Format</label>
@@ -192,7 +225,7 @@
           <span>Transparent Background (ideal for stickers & overlays)</span>
         </label>
       {/if}
-    {:else}
+    {:else if mode === 'loop'}
       <div class="form-row">
         <label for="loop-fmt">Video / Loop Format</label>
         <select id="loop-fmt" class="studio-select" bind:value={loopFormat}>
@@ -220,6 +253,72 @@
           ? `GIF CAP: ${Math.min(1080, outWidth)} × ${Math.min(1080, outHeight)} px · ${Math.round(durationSec * fps)} frames`
           : `WEBM: ${outWidth} × ${outHeight} px · ${Math.round(durationSec * fps)} frames`}
       </div>
+    {:else}
+      <div class="form-row">
+        <span class="field-lbl">Web Package</span>
+        <div class="scale-pills">
+          <button
+            type="button"
+            class="studio-btn"
+            aria-pressed={webPackage === 'html'}
+            onclick={() => (webPackage = 'html')}
+          >
+            SINGLE HTML (.html)
+          </button>
+          <button
+            type="button"
+            class="studio-btn"
+            aria-pressed={webPackage === 'zip'}
+            onclick={() => (webPackage = 'zip')}
+          >
+            STARTER ZIP (.zip)
+          </button>
+        </div>
+      </div>
+
+      <label class="check-line">
+        <input type="checkbox" class="brutal-checkbox" bind:checked={inlineJson} />
+        <span>Embed project JSON inside HTML (double-click ready, no server needed)</span>
+      </label>
+
+      <div class="dim-preview">
+        {#if webPackage === 'html'}
+          {inlineJson
+            ? 'SELF-CONTAINED HTML: @ditherbox/engine + inline JSON string in 1 portable file (works via file://).'
+            : 'HTML SHELL: loads ./project.ditherbox.json over HTTP (pair with SAVE JSON on a local/web server).'}
+        {:else}
+          {inlineJson
+            ? 'ZIP BUNDLE: index.html (inline JSON) + ditherbox-engine.min.js + project.ditherbox.json + README.txt.'
+            : 'ZIP BUNDLE: index.html + ditherbox-engine.min.js + project.ditherbox.json + README.txt (serve via HTTP).'}
+        {/if}
+      </div>
+
+      <div class="web-links-box">
+        <div class="web-links-head">
+          <span>@DITHERBOX/ENGINE DOCS &amp; DEMOS</span>
+          <a
+            href={ENGINE_README_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ext-pill"
+          >
+            CORE README ↗
+          </a>
+        </div>
+        <div class="web-demo-links">
+          {#each DEMO_PAGES as demo (demo.href)}
+            <a
+              href={demo.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="web-demo-pill"
+              title={demo.description}
+            >
+              {demo.label} ↗
+            </a>
+          {/each}
+        </div>
+      </div>
     {/if}
 
     {#if exporting}
@@ -237,14 +336,14 @@
   <footer class="dlg-foot">
     <button type="button" class="studio-btn" onclick={() => dialogEl?.close()}>CANCEL</button>
     <button type="button" class="studio-btn is-cta" disabled={exporting} onclick={runExport}>
-      {exporting ? 'RENDERING...' : 'DOWNLOAD EXPORT'}
+      {ctaLabel}
     </button>
   </footer>
 </dialog>
 
 <style>
   .export-dialog {
-    inline-size: min(92vw, 480px);
+    inline-size: min(92vw, 520px);
   }
   .dlg-head {
     display: flex;
@@ -269,10 +368,14 @@
     border: 0;
     border-inline-end: 1px solid var(--ink);
     background: transparent;
-    padding: 8px;
+    padding: 8px 6px;
     font-size: 10px;
     font-weight: 700;
     cursor: pointer;
+
+    &:last-child {
+      border-inline-end: 0;
+    }
 
     &[aria-selected="true"] {
       background: var(--accent-pink);
@@ -284,6 +387,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    max-block-size: 68dvh;
   }
   .form-row {
     display: flex;
@@ -292,10 +396,12 @@
     gap: 10px;
     font-size: 11px;
     font-weight: 600;
+    flex-wrap: wrap;
   }
   .scale-pills {
     display: flex;
     gap: 5px;
+    flex-wrap: wrap;
   }
   .custom-dims {
     display: flex;
@@ -308,11 +414,12 @@
     gap: 6px;
   }
   .dim-preview {
-    padding: 6px 8px;
+    padding: 7px 9px;
     border: 1px solid var(--ink);
     background: var(--bg-recessed);
     font-size: 11px;
     font-weight: 700;
+    line-height: 1.4;
   }
   .check-line {
     display: inline-flex;
@@ -320,6 +427,56 @@
     gap: 8px;
     font-size: 11px;
     cursor: pointer;
+  }
+  .web-links-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 9px 10px;
+    border: var(--border);
+    background: var(--bg-elevated);
+  }
+  .web-links-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .ext-pill,
+  .web-demo-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--ink);
+    padding: 3px 6px;
+    border: 1px solid var(--ink);
+    background: var(--bg-paper);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--accent-pink);
+      color: var(--accent-ink);
+      outline: none;
+    }
+  }
+  .ext-pill {
+    background: var(--accent-pink);
+    color: var(--accent-ink);
+  }
+  .web-demo-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  @media (max-width: 480px) {
+    .web-demo-links {
+      grid-template-columns: 1fr;
+    }
   }
   .progress-wrap {
     display: flex;

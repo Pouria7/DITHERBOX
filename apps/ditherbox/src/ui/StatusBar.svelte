@@ -40,21 +40,32 @@
 
   <div class="stat-right">
     {#if ui.mcpStatus === 'active'}
-      <span
-        class="mcp-status-pill is-active"
+      <button
+        type="button"
+        class="stat-btn mcp-status-pill is-active"
         class:is-busy={ui.mcpBusy}
-        title="This tab is controlled by local DITHERBOX MCP"
+        onclick={() => ui.openMcpModal?.()}
+        title="Connected to local DITHERBOX MCP — click for connection details & config"
       >
         {ui.mcpBusy ? '⚡ MCP WORKING' : '🤖 MCP ACTIVE'}{ui.mcpTabCount > 1 ? ` (1/${ui.mcpTabCount})` : ''}
-      </span>
+      </button>
     {:else if ui.mcpStatus === 'standby'}
       <button
         type="button"
         class="stat-btn mcp-standby-btn"
-        onclick={() => ui.claimMcpControl?.()}
-        title="Another tab is active for MCP. Click to switch MCP control to this tab."
+        onclick={() => ui.openMcpModal?.()}
+        title="Another tab is active for MCP — click to view status or switch control to this tab"
       >
         MCP STANDBY
+      </button>
+    {:else}
+      <button
+        type="button"
+        class="stat-btn mcp-idle-btn"
+        onclick={() => ui.openMcpModal?.()}
+        title="Connect AI Agents (Claude Desktop / Cursor / Antigravity) via local MCP"
+      >
+        🤖 MCP
       </button>
     {/if}
     {#if onRunShaderTest}
@@ -142,5 +153,9 @@
   .mcp-standby-btn {
     color: var(--ink-muted);
     border-style: dashed;
+  }
+
+  .mcp-idle-btn {
+    color: var(--ink);
   }
 </style>

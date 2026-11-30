@@ -12,6 +12,7 @@ node_modules
 dist
 dist-ssr
 *.local
+apps/ditherbox/public/vendor/
 
 # Editor / OS
 .vscode/*

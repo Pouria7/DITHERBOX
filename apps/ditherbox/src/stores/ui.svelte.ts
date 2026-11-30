@@ -51,6 +51,7 @@ class UiStore {
   openNewProjectModal = $state<(() => void) | null>(null);
   openGalleryModal = $state<(() => void) | null>(null);
   openAboutModal = $state<(() => void) | null>(null);
+  openMcpModal = $state<(() => void) | null>(null);
 
   // Local MCP WebSocket bridge state
   mcpStatus = $state<'disconnected' | 'active' | 'standby'>('disconnected');

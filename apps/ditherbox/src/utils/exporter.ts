@@ -20,7 +20,7 @@ export interface VideoExportOptions {
   onProgress?: (ratio: number) => void;
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -31,7 +31,7 @@ function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-function slugifyName(name: string): string {
+export function slugifyName(name: string): string {
   return (
     name
       .toLowerCase()

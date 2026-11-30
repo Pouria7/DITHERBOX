@@ -1,6 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ui } from '../../stores/ui.svelte';
+  import {
+    DEMO_PAGES,
+    ENGINE_README_URL,
+    GITHUB_PROFILE_URL,
+    REPO_URL,
+  } from '../../utils/demos';
   import { attachDialogLightDismiss } from '../../utils/dialogPolyfill';
 
   let dialogEl: HTMLDialogElement | undefined = $state();
@@ -49,7 +55,7 @@
         <p class="author-sub">Creator &amp; maintainer of DITHERBOX</p>
         <div class="author-links">
           <a
-            href="https://github.com/Pouria7"
+            href={GITHUB_PROFILE_URL}
             target="_blank"
             rel="noopener noreferrer"
             class="studio-btn is-cta"
@@ -57,13 +63,23 @@
             GITHUB PROFILE ↗
           </a>
           <a
-            href="https://github.com/Pouria7/DITHERBOX"
+            href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             class="studio-btn"
           >
             DITHERBOX REPO ↗
           </a>
+          <button
+            type="button"
+            class="studio-btn"
+            onclick={() => {
+              dialogEl?.close();
+              ui.openMcpModal?.();
+            }}
+          >
+            🤖 AI / MCP SETUP
+          </button>
         </div>
       </div>
     </div>
@@ -75,10 +91,37 @@
       </p>
       <p>
         Powered by the zero-dependency <code>@ditherbox/engine</code> package with Mask Groups,
-        Chromium HTML-in-Canvas binding, lossless PNG/JPEG/WebP and GIF/WebM loop export, and a
+        Chromium HTML-in-Canvas binding, standalone HTML/ZIP web export, GIF/WebM loops, and a
         local WebSocket MCP bridge for AI agents.
       </p>
     </div>
+
+    <section class="demos-section" aria-label="Web Engine Demos">
+      <div class="demos-head">
+        <h3 class="section-title">WEB ENGINE DEMOS</h3>
+        <a
+          href={ENGINE_README_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="readme-link"
+        >
+          @DITHERBOX/ENGINE README ↗
+        </a>
+      </div>
+      <div class="demos-grid">
+        {#each DEMO_PAGES as demo (demo.href)}
+          <a
+            href={demo.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="demo-card"
+          >
+            <span class="demo-card-title">{demo.label} ↗</span>
+            <span class="demo-card-desc">{demo.description}</span>
+          </a>
+        {/each}
+      </div>
+    </section>
 
     <div class="spec-bar">
       WEBGL2 · LOCAL-FIRST · ZERO-BACKEND · @DITHERBOX/ENGINE
@@ -88,7 +131,7 @@
 
 <style>
   .about-dialog {
-    inline-size: min(92vw, 520px);
+    inline-size: min(92vw, 560px);
   }
 
   .dlg-head {
@@ -111,7 +154,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-block-size: 74dvh;
+    max-block-size: 76dvh;
   }
 
   .author-card {
@@ -200,6 +243,86 @@
     padding: 1px 4px;
     border: 1px solid var(--ink);
     background: var(--bg-recessed);
+  }
+
+  .demos-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .demos-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+
+  .readme-link {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    padding: 2px 6px;
+    border: 1px solid var(--ink);
+    background: var(--bg-elevated);
+
+    &:hover {
+      background: var(--accent-pink);
+      color: var(--accent-ink);
+    }
+  }
+
+  .demos-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  @media (max-width: 520px) {
+    .demos-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .demo-card {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 10px;
+    border: var(--border);
+    background: var(--bg-elevated);
+    text-decoration: none;
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--accent-pink);
+      color: var(--accent-ink);
+      outline: none;
+    }
+  }
+
+  .demo-card-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .demo-card-desc {
+    font-size: 10px;
+    opacity: 0.82;
+    line-height: 1.35;
   }
 
   .spec-bar {

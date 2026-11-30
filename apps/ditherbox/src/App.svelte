@@ -19,6 +19,7 @@
   import NewProjectModal from './ui/modals/NewProjectModal.svelte';
   import ShortcutsModal from './ui/modals/ShortcutsModal.svelte';
   import AboutModal from './ui/modals/AboutModal.svelte';
+  import McpModal from './ui/modals/McpModal.svelte';
   import McpOverlay from './ui/McpOverlay.svelte';
   import { createStudioMcpBridge } from './utils/mcpBridge';
   import { handleAppKeyDown } from './utils/shortcuts';
@@ -173,6 +174,7 @@
 <NewProjectModal />
 <GalleryModal {engine} />
 <AboutModal />
+<McpModal />
 <McpOverlay />
 
 <p class="visually-hidden" role="status" aria-live="polite">{ui.liveAnnouncement}</p>

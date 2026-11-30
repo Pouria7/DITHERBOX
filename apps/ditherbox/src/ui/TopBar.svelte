@@ -16,17 +16,8 @@
 
   let toolbarEl: HTMLDivElement | undefined = $state();
   let jsonInputEl: HTMLInputElement | undefined = $state();
-  let demosWrapEl: HTMLDivElement | undefined = $state();
-  let demosMenuOpen = $state(false);
   let editingTitle = $state(false);
   let draftTitle = $state('');
-
-  const DEMO_PAGES = [
-    { href: '/demos/1bit-dossier.html', label: '01 · 1-BIT PARALLAX' },
-    { href: '/demos/detroit-synth.html', label: '02 · 313 MP3 SLEEVE' },
-    { href: '/demos/crt-archive.html', label: '03 · CRT MOUSE LOOK' },
-    { href: '/demos/html-canvas-lab.html', label: '04 · HTML-IN-CANVAS (BETA)' },
-  ];
 
   const SIZE_PRESETS = [
     { label: '1080×1080', value: '1080x1080' },
@@ -42,24 +33,7 @@
   });
 
   onMount(() => {
-    const detachToolbar = toolbarEl ? attachToolbarFocusFallback(toolbarEl) : () => {};
-    const onPointerDown = (e: PointerEvent) => {
-      if (demosMenuOpen && demosWrapEl && !demosWrapEl.contains(e.target as Node)) {
-        demosMenuOpen = false;
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && demosMenuOpen) {
-        demosMenuOpen = false;
-      }
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      detachToolbar();
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    return toolbarEl ? attachToolbarFocusFallback(toolbarEl) : () => {};
   });
 
   function startTitleEdit(): void {
@@ -207,38 +181,6 @@
       >
         GALLERY
       </button>
-      <div bind:this={demosWrapEl} class="demos-wrap">
-        <button
-          type="button"
-          class="studio-btn"
-          aria-expanded={demosMenuOpen}
-          aria-haspopup="menu"
-          onclick={() => (demosMenuOpen = !demosMenuOpen)}
-          title="Open Standalone Web Engine Demos"
-        >
-          DEMOS ▾
-        </button>
-        {#if demosMenuOpen}
-          <div class="demos-menu" role="menu" aria-label="Engine Web Demos">
-            {#each DEMO_PAGES as demo (demo.href)}
-              <a
-                href={demo.href}
-                target="_blank"
-                rel="noopener"
-                role="menuitem"
-                class="demo-link"
-                onclick={() => {
-                  setTimeout(() => {
-                    demosMenuOpen = false;
-                  }, 0);
-                }}
-              >
-                {demo.label}
-              </a>
-            {/each}
-          </div>
-        {/if}
-      </div>
       <button
         type="button"
         class="studio-btn"
@@ -392,43 +334,5 @@
     font-size: 10px;
     min-block-size: 25px;
     padding: 2px 5px;
-  }
-
-  .demos-wrap {
-    position: relative;
-  }
-
-  .demos-menu {
-    position: absolute;
-    inset-block-start: calc(100% + 4px);
-    inset-inline-start: 0;
-    z-index: 60;
-    min-inline-size: 190px;
-    background: var(--bg-paper);
-    border: var(--border);
-    box-shadow: var(--shadow-hard);
-    padding: 4px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .demo-link {
-    display: block;
-    padding: 5px 8px;
-    font-size: 10px;
-    font-weight: 700;
-    text-decoration: none;
-    color: var(--ink);
-    border: 1px solid transparent;
-    white-space: nowrap;
-
-    &:hover,
-    &:focus-visible {
-      background: var(--accent-pink);
-      color: var(--accent-ink);
-      border-color: var(--ink);
-      outline: none;
-    }
   }
 </style>
