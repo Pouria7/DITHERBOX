@@ -10,6 +10,7 @@
     shareDitherbox,
   } from '../../utils/community';
   import { DEMO_PAGES, ENGINE_README_URL } from '../../utils/demos';
+  import { trackEvent } from '../../utils/analytics';
   import { attachDialogLightDismiss } from '../../utils/dialogPolyfill';
   import {
     exportAnimatedGif,
@@ -88,6 +89,7 @@
     const res = await shareDitherbox('export_share');
     if (res === 'copied' || res === 'shared') {
       shareState = res;
+      trackEvent('share_click', { medium: 'export_share', result: res });
       ui.announce(res === 'copied' ? 'Copied share link' : 'Shared DITHERBOX');
       if (shareTimer) clearTimeout(shareTimer);
       shareTimer = setTimeout(() => {
@@ -122,6 +124,7 @@
           quality: quality / 100,
           transparentBackground: transparentBg && format !== 'image/jpeg',
         });
+        trackEvent('export_artwork', { mode: 'still', format });
         exportSuccessMsg = `Exported ${outWidth}×${outHeight} still image`;
         ui.announce(exportSuccessMsg);
       } else if (mode === 'loop' && engine) {
@@ -134,6 +137,7 @@
             fps,
             onProgress: (r) => (progress = r),
           });
+          trackEvent('export_artwork', { mode: 'loop', format: 'gif' });
           exportSuccessMsg = 'Exported animated GIF loop';
           ui.announce(exportSuccessMsg);
         } else {
@@ -145,6 +149,7 @@
             fps,
             onProgress: (r) => (progress = r),
           });
+          trackEvent('export_artwork', { mode: 'loop', format: 'webm' });
           exportSuccessMsg = 'Exported animated WebM video';
           ui.announce(exportSuccessMsg);
         }
@@ -152,10 +157,12 @@
         const snap = clonePlain(project.data);
         if (webPackage === 'html') {
           await exportWebHtml(snap, { inlineJson, useCdn });
+          trackEvent('export_artwork', { mode: 'web', package: 'html', use_cdn: useCdn });
           exportSuccessMsg = 'Exported standalone HTML page';
           ui.announce(exportSuccessMsg);
         } else {
           await exportWebZip(snap, { inlineJson, useCdn });
+          trackEvent('export_artwork', { mode: 'web', package: 'zip', use_cdn: useCdn });
           exportSuccessMsg = 'Exported standalone Web ZIP package';
           ui.announce(exportSuccessMsg);
         }

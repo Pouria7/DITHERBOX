@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { ui } from '../../stores/ui.svelte';
   import { MCP_README_URL } from '../../utils/demos';
+  import { trackEvent } from '../../utils/analytics';
   import { attachDialogLightDismiss } from '../../utils/dialogPolyfill';
 
   let dialogEl: HTMLDialogElement | undefined = $state();
@@ -67,6 +68,7 @@
     try {
       await navigator.clipboard.writeText(text);
       copiedKey = kind;
+      trackEvent('mcp_copy_config', { kind });
       if (copyTimer) clearTimeout(copyTimer);
       copyTimer = setTimeout(() => {
         copiedKey = null;

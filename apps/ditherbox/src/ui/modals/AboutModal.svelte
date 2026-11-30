@@ -15,6 +15,7 @@
     GITHUB_PROFILE_URL,
   } from '../../utils/demos';
   import { attachDialogLightDismiss } from '../../utils/dialogPolyfill';
+  import { trackEvent } from '../../utils/analytics';
 
   let dialogEl: HTMLDialogElement | undefined = $state();
   let activeTab = $state<'overview' | 'donate'>('overview');
@@ -39,6 +40,7 @@
     try {
       await navigator.clipboard.writeText(address);
       copiedWalletId = id;
+      trackEvent('donate_copy', { currency: id });
       ui.announce(`Copied ${id.toUpperCase()} donation address`);
       clearTimerLater(() => {
         copiedWalletId = null;
@@ -52,6 +54,7 @@
     const res = await shareDitherbox('about_share');
     if (res === 'copied' || res === 'shared') {
       shareState = res;
+      trackEvent('share_click', { medium: 'about_share', result: res });
       ui.announce(res === 'copied' ? 'Copied share link with UTM' : 'Shared DITHERBOX link');
       clearTimerLater(() => {
         shareState = 'idle';

@@ -4,6 +4,74 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ECE6D8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
+
+    <title>DITHERBOX — Local-First WebGL2 Dithering, Risograph &amp; Shader Studio</title>
+    <meta
+      name="description"
+      content="Free browser-based WebGL2 creative studio for Bayer dithering, CMYK halftone, risograph print textures, CRT shaders, Mask Groups, animated GIF/WebM export, standalone HTML export, and local AI MCP control."
+    />
+    <meta
+      name="keywords"
+      content="dithering, bayer dither, halftone, risograph, webgl2 shader studio, pixel art, crt effect, gif exporter, @anaspect/ditherbox-engine, ditherbox mcp"
+    />
+    <meta name="author" content="Pouria7" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://myditherbox.vercel.app/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DITHERBOX" />
+    <meta property="og:url" content="https://myditherbox.vercel.app/" />
+    <meta property="og:title" content="DITHERBOX — WebGL2 Dithering &amp; Shader Studio" />
+    <meta
+      property="og:description"
+      content="90+ GPU dithering, halftone, risograph, and CRT shaders in your browser. Export PNG/GIF/WebM or self-contained HTML, or drive it via MCP."
+    />
+    <meta property="og:image" content="https://myditherbox.vercel.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="DITHERBOX WebGL2 Shader Studio showing Bayer 8x8 dithered risograph poster"
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="DITHERBOX — WebGL2 Dithering &amp; Shader Studio" />
+    <meta
+      name="twitter:description"
+      content="Free local-first WebGL2 dithering, risograph, halftone &amp; shader studio with standalone web export and MCP agent control."
+    />
+    <meta name="twitter:image" content="https://myditherbox.vercel.app/og-image.png" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "DITHERBOX",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Web Browser",
+        "url": "https://myditherbox.vercel.app/",
+        "description": "Local-first WebGL2 dithering, risograph, halftone, and procedural shader studio with 90+ real-time GPU effects and standalone HTML/ZIP export.",
+        "isAccessibleForFree": true,
+        "author": {
+          "@type": "Person",
+          "name": "Pouria7",
+          "url": "https://github.com/Pouria7"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
     <script>
       try {
         var scheme = localStorage.getItem('ditherbox:color-scheme');
@@ -13,7 +81,6 @@
         }
       } catch (_err) {}
     </script>
-    <title>DITHERBOX — WebGL Image Effects Studio</title>
   </head>
   <body>
     <div id="app"></div>
