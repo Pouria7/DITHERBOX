@@ -62,7 +62,7 @@ npm install @anaspect/ditherbox-engine
 Or use directly in any browser HTML file via **jsDelivr CDN**:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.0/dist/ditherbox-engine.iife.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.1/dist/ditherbox-engine.iife.min.js"></script>
 <script>
   const engine = DitherboxEngine.createEngine({ canvas: document.querySelector('canvas') });
 </script>

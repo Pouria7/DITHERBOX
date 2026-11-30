@@ -11,7 +11,8 @@
     "build": "pnpm --filter @anaspect/ditherbox-engine build && pnpm --filter @anaspect/ditherbox-mcp build && pnpm --filter ditherbox-app build",
     "check": "pnpm --filter @anaspect/ditherbox-engine check && pnpm --filter @anaspect/ditherbox-mcp check && pnpm --filter ditherbox-app check",
     "test": "vitest",
-    "lint": "eslint packages/engine/src"
+    "lint": "eslint packages/engine/src",
+    "release:bump": "node scripts/bump-version.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",

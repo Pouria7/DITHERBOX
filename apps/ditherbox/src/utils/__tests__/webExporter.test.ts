@@ -50,7 +50,7 @@ describe('webExporter', () => {
     });
 
     expect(html).toContain(
-      `<script src="https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.0/dist/ditherbox-engine.iife.min.js"></script>`
+      `<script src="https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.1/dist/ditherbox-engine.iife.min.js"></script>`
     );
     expect(html).toContain('const PROJECT_JSON = "{\\"name\\":\\"CDN Demo\\"}";');
   });

@@ -17,7 +17,7 @@ export interface BuildExportHtmlOptions {
 }
 
 export const ENGINE_CDN_URL =
-  'https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.0/dist/ditherbox-engine.iife.min.js';
+  'https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.1/dist/ditherbox-engine.iife.min.js';
 
 export interface WebExportOptions {
   inlineJson: boolean;

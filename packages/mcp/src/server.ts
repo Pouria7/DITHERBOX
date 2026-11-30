@@ -101,7 +101,7 @@ export function getPalettesCatalog() {
 export function createDitherboxMcpServer(bridge: StudioWsBridge): McpServer {
   const server = new McpServer({
     name: 'ditherbox-mcp',
-    version: '0.1.0',
+    version: '0.1.1',
   });
 
   // ── Offline Catalog Tools (Zero Browser Round-Trip) ──
