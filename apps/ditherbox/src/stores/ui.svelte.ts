@@ -50,7 +50,7 @@ class UiStore {
   openCustomSizeModal = $state<(() => void) | null>(null);
   openNewProjectModal = $state<(() => void) | null>(null);
   openGalleryModal = $state<(() => void) | null>(null);
-  openAboutModal = $state<(() => void) | null>(null);
+  openAboutModal = $state<((tab?: 'overview' | 'donate') => void) | null>(null);
   openMcpModal = $state<(() => void) | null>(null);
 
   // Local MCP WebSocket bridge state

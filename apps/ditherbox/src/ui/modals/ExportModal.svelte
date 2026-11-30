@@ -3,6 +3,12 @@
   import type { DitherEngine } from '@ditherbox/engine';
   import { clonePlain, project } from '../../stores/project.svelte';
   import { ui } from '../../stores/ui.svelte';
+  import {
+    GITHUB_FEEDBACK_URL,
+    GITHUB_STAR_URL,
+    getXShareIntentUrl,
+    shareDitherbox,
+  } from '../../utils/community';
   import { DEMO_PAGES, ENGINE_README_URL } from '../../utils/demos';
   import { attachDialogLightDismiss } from '../../utils/dialogPolyfill';
   import {
@@ -39,6 +45,9 @@
   let exporting = $state(false);
   let progress = $state(0);
   let errorMsg = $state('');
+  let exportSuccessMsg = $state('');
+  let shareState = $state<'idle' | 'copied' | 'shared'>('idle');
+  let shareTimer: ReturnType<typeof setTimeout> | null = null;
 
   let outWidth = $derived(
     scaleMode === 'custom'
@@ -62,14 +71,38 @@
     customH = project.data.height;
     transparentBg = project.data.transparentBackground;
     errorMsg = '';
+    exportSuccessMsg = '';
+    shareState = 'idle';
     progress = 0;
     dialogEl?.showModal();
+  }
+
+  function selectMode(next: 'still' | 'loop' | 'web'): void {
+    mode = next;
+    errorMsg = '';
+    exportSuccessMsg = '';
+  }
+
+  async function handlePostExportShare(): Promise<void> {
+    const res = await shareDitherbox('export_share');
+    if (res === 'copied' || res === 'shared') {
+      shareState = res;
+      ui.announce(res === 'copied' ? 'Copied share link' : 'Shared DITHERBOX');
+      if (shareTimer) clearTimeout(shareTimer);
+      shareTimer = setTimeout(() => {
+        shareState = 'idle';
+      }, 1600);
+    }
   }
 
   onMount(() => {
     ui.openExportModal = open;
     if (!dialogEl) return;
-    return attachDialogLightDismiss(dialogEl);
+    const detach = attachDialogLightDismiss(dialogEl);
+    return () => {
+      detach();
+      if (shareTimer) clearTimeout(shareTimer);
+    };
   });
 
   async function runExport(): Promise<void> {
@@ -77,6 +110,7 @@
     if (mode !== 'web' && !engine) return;
     exporting = true;
     errorMsg = '';
+    exportSuccessMsg = '';
     progress = 0;
     try {
       if (mode === 'still' && engine) {
@@ -87,7 +121,8 @@
           quality: quality / 100,
           transparentBackground: transparentBg && format !== 'image/jpeg',
         });
-        ui.announce(`Exported ${outWidth}×${outHeight} still image`);
+        exportSuccessMsg = `Exported ${outWidth}×${outHeight} still image`;
+        ui.announce(exportSuccessMsg);
       } else if (mode === 'loop' && engine) {
         if (loopFormat === 'gif') {
           await exportAnimatedGif(engine, project.data, {
@@ -98,7 +133,8 @@
             fps,
             onProgress: (r) => (progress = r),
           });
-          ui.announce('Exported animated GIF loop');
+          exportSuccessMsg = 'Exported animated GIF loop';
+          ui.announce(exportSuccessMsg);
         } else {
           await exportAnimatedWebm(engine, project.data, {
             format: 'webm',
@@ -108,19 +144,21 @@
             fps,
             onProgress: (r) => (progress = r),
           });
-          ui.announce('Exported animated WebM video');
+          exportSuccessMsg = 'Exported animated WebM video';
+          ui.announce(exportSuccessMsg);
         }
       } else if (mode === 'web') {
         const snap = clonePlain(project.data);
         if (webPackage === 'html') {
           await exportWebHtml(snap, { inlineJson });
-          ui.announce('Exported standalone HTML page');
+          exportSuccessMsg = 'Exported standalone HTML page';
+          ui.announce(exportSuccessMsg);
         } else {
           await exportWebZip(snap, { inlineJson });
-          ui.announce('Exported standalone Web ZIP package');
+          exportSuccessMsg = 'Exported standalone Web ZIP package';
+          ui.announce(exportSuccessMsg);
         }
       }
-      dialogEl?.close();
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : String(err);
     } finally {
@@ -146,7 +184,7 @@
       role="tab"
       class="dlg-tab"
       aria-selected={mode === 'still'}
-      onclick={() => (mode = 'still')}
+      onclick={() => selectMode('still')}
     >
       STILL IMAGE
     </button>
@@ -155,7 +193,7 @@
       role="tab"
       class="dlg-tab"
       aria-selected={mode === 'loop'}
-      onclick={() => (mode = 'loop')}
+      onclick={() => selectMode('loop')}
     >
       ANIMATED LOOP
     </button>
@@ -164,7 +202,7 @@
       role="tab"
       class="dlg-tab"
       aria-selected={mode === 'web'}
-      onclick={() => (mode = 'web')}
+      onclick={() => selectMode('web')}
     >
       WEB (HTML)
     </button>
@@ -331,10 +369,58 @@
     {#if errorMsg}
       <div class="err-box" role="alert">{errorMsg}</div>
     {/if}
+
+    {#if exportSuccessMsg}
+      <div class="export-success-card" role="status">
+        <div class="success-title">✓ {exportSuccessMsg}</div>
+        <p class="success-sub">Enjoying DITHERBOX? Help others discover it:</p>
+        <div class="success-actions">
+          <a
+            href={GITHUB_STAR_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="studio-btn is-cta"
+          >
+            ★ STAR ON GITHUB ↗
+          </a>
+          <button type="button" class="studio-btn" onclick={handlePostExportShare}>
+            {shareState === 'copied' ? 'COPIED ✓' : shareState === 'shared' ? 'SHARED ✓' : 'SHARE LINK'}
+          </button>
+          <a
+            href={getXShareIntentUrl('export_share')}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="studio-btn"
+          >
+            POST ON X ↗
+          </a>
+          <a
+            href={GITHUB_FEEDBACK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="studio-btn"
+          >
+            FEEDBACK ↗
+          </a>
+          <button
+            type="button"
+            class="studio-btn"
+            onclick={() => {
+              dialogEl?.close();
+              ui.openAboutModal?.('donate');
+            }}
+          >
+            SUPPORT ♥
+          </button>
+        </div>
+      </div>
+    {/if}
   </div>
 
   <footer class="dlg-foot">
-    <button type="button" class="studio-btn" onclick={() => dialogEl?.close()}>CANCEL</button>
+    <button type="button" class="studio-btn" onclick={() => dialogEl?.close()}>
+      {exportSuccessMsg ? 'DONE' : 'CANCEL'}
+    </button>
     <button type="button" class="studio-btn is-cta" disabled={exporting} onclick={runExport}>
       {ctaLabel}
     </button>
@@ -496,6 +582,35 @@
     color: var(--accent-ink);
     font-size: 11px;
     font-weight: 700;
+  }
+  .export-success-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 10px 12px;
+    border: var(--border);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-sm);
+  }
+  .success-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .success-sub {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+  .success-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .success-actions :global(.studio-btn) {
+    text-decoration: none;
+    font-size: 10px;
+    padding: 4px 8px;
   }
   .dlg-foot {
     display: flex;
