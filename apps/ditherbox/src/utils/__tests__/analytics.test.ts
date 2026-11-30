@@ -16,12 +16,15 @@ describe('analytics', () => {
     expect(() => trackEvent('export_artwork', { mode: 'still' })).not.toThrow();
 
     const spy = vi.fn();
+    const dataLayer: Record<string, unknown>[] = [];
     (globalThis as Record<string, unknown>).window = {
       location: { hostname: 'localhost' },
       gtag: spy,
+      dataLayer,
     };
     trackEvent('export_artwork', { mode: 'still' });
     expect(spy).not.toHaveBeenCalled();
+    expect(dataLayer).toHaveLength(0);
     expect(isLocalHost('127.0.0.1')).toBe(true);
     expect(isLocalHost('myditherbox.vercel.app')).toBe(false);
   });
@@ -39,5 +42,22 @@ describe('analytics', () => {
       package: 'html',
       use_cdn: true,
     });
+  });
+
+  it('pushes custom events to window.dataLayer when GTM is active', () => {
+    const dataLayer: Record<string, unknown>[] = [];
+    (globalThis as Record<string, unknown>).window = {
+      location: { hostname: 'myditherbox.vercel.app' },
+      dataLayer,
+    };
+
+    trackEvent('share_click', { medium: 'export_share', result: 'copied' });
+    expect(dataLayer).toEqual([
+      {
+        event: 'share_click',
+        medium: 'export_share',
+        result: 'copied',
+      },
+    ]);
   });
 });

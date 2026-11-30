@@ -1,6 +1,7 @@
 declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
+    dataLayer?: Record<string, unknown>[];
   }
 }
 
@@ -16,14 +17,22 @@ export function isLocalHost(hostname: string): boolean {
 }
 
 /**
- * Fires an anonymous GA4 event when running in production with gtag loaded.
+ * Fires an anonymous analytics event via gtag (GA4) or dataLayer.push (GTM) on production hosts.
  */
 export function trackEvent(eventName: string, params?: AnalyticsParams): void {
   if (typeof window === 'undefined') return;
   if (isLocalHost(window.location?.hostname ?? 'localhost')) return;
-  if (typeof window.gtag !== 'function') return;
   try {
-    window.gtag('event', eventName, params ?? {});
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', eventName, params ?? {});
+      return;
+    }
+    if (Array.isArray(window.dataLayer)) {
+      window.dataLayer.push({
+        event: eventName,
+        ...(params ?? {}),
+      });
+    }
   } catch {
     // ignore analytics errors
   }
