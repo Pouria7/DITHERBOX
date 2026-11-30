@@ -14,4 +14,4 @@ body:
     id: use-case
     attributes:
       label: Use case / Reference (optional)
-      description: How would you use it in Studio, `@ditherbox/engine`, or `ditherbox-mcp`?
+      description: How would you use it in Studio, `@anaspect/ditherbox-engine`, or `@anaspect/ditherbox-mcp`?

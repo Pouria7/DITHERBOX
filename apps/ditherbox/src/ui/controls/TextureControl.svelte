@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PROCEDURAL_TEXTURE_PRESETS, type TextureValue } from '@ditherbox/engine';
+  import { PROCEDURAL_TEXTURE_PRESETS, type TextureValue } from '@anaspect/ditherbox-engine';
 
   interface Props {
     id: string;

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { createBlankProject } from '@ditherbox/engine';
+  import { createBlankProject } from '@anaspect/ditherbox-engine';
   import { project } from '../../stores/project.svelte';
   import { ui } from '../../stores/ui.svelte';
   import { attachDialogLightDismiss } from '../../utils/dialogPolyfill';

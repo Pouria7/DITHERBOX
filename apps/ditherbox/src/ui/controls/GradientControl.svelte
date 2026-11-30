@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { GradientStop } from '@ditherbox/engine';
+  import type { GradientStop } from '@anaspect/ditherbox-engine';
   import ColorControl from './ColorControl.svelte';
 
   interface Props {

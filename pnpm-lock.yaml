@@ -23,7 +23,7 @@ importers:
 
   apps/ditherbox:
     dependencies:
-      '@ditherbox/engine':
+      '@anaspect/ditherbox-engine':
         specifier: workspace:*
         version: link:../../packages/engine
       '@fontsource/anton':
@@ -79,7 +79,7 @@ importers:
         specifier: ^3.24.0
         version: 3.25.76
     devDependencies:
-      '@ditherbox/engine':
+      '@anaspect/ditherbox-engine':
         specifier: workspace:*
         version: link:../engine
       '@types/node':

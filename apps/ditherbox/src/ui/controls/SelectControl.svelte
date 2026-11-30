@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { SelectOption } from '@ditherbox/engine';
+  import type { SelectOption } from '@anaspect/ditherbox-engine';
 
   interface Props {
     id: string;

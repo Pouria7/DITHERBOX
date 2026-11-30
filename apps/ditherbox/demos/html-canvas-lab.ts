@@ -9,7 +9,7 @@ import {
   createHtmlLayer,
   type EffectInstance,
   type PatchOp,
-} from '@ditherbox/engine';
+} from '@anaspect/ditherbox-engine';
 import { createDemoAssets, downloadBlob } from './shared';
 
 type FxPresetKey = 'clean' | 'rgb-split' | 'halftone' | 'bayer-dither' | 'scanlines';

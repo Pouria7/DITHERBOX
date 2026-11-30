@@ -13,7 +13,7 @@ import {
   setLeafAtPathFast,
 } from '../patch';
 
-describe('@ditherbox/engine JSON Patch & #id Path Resolver', () => {
+describe('@anaspect/ditherbox-engine JSON Patch & #id Path Resolver', () => {
   it('resolves #id and index paths across nested groups and effects', () => {
     const proj = createBlankProject(1080, 1080);
     const dither = createEffectInstance('bayer-dither', { spread: 1.0, bias: 0 });

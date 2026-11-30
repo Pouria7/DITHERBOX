@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { DitherEngine } from '@ditherbox/engine';
+  import type { DitherEngine } from '@anaspect/ditherbox-engine';
   import { clonePlain, project } from '../../stores/project.svelte';
   import { ui } from '../../stores/ui.svelte';
   import {
@@ -41,6 +41,7 @@
 
   let webPackage = $state<'html' | 'zip'>('html');
   let inlineJson = $state(true);
+  let useCdn = $state(true);
 
   let exporting = $state(false);
   let progress = $state(0);
@@ -150,11 +151,11 @@
       } else if (mode === 'web') {
         const snap = clonePlain(project.data);
         if (webPackage === 'html') {
-          await exportWebHtml(snap, { inlineJson });
+          await exportWebHtml(snap, { inlineJson, useCdn });
           exportSuccessMsg = 'Exported standalone HTML page';
           ui.announce(exportSuccessMsg);
         } else {
-          await exportWebZip(snap, { inlineJson });
+          await exportWebZip(snap, { inlineJson, useCdn });
           exportSuccessMsg = 'Exported standalone Web ZIP package';
           ui.announce(exportSuccessMsg);
         }
@@ -319,21 +320,36 @@
         <span>Embed project JSON inside HTML (double-click ready, no server needed)</span>
       </label>
 
+      <label class="check-line">
+        <input type="checkbox" class="brutal-checkbox" bind:checked={useCdn} />
+        <span>Load @anaspect/ditherbox-engine from jsDelivr CDN (tiny file; uncheck for 100% offline bundle)</span>
+      </label>
+
       <div class="dim-preview">
         {#if webPackage === 'html'}
+          {#if useCdn}
+            {inlineJson
+              ? 'TINY CDN HTML: inline project JSON + jsDelivr CDN engine (~few KB, double-click ready).'
+              : 'TINY CDN SHELL: jsDelivr CDN engine + fetch(./project.ditherbox.json) over HTTP.'}
+          {:else}
+            {inlineJson
+              ? 'OFFLINE SELF-CONTAINED HTML: @anaspect/ditherbox-engine + inline JSON string in 1 portable file.'
+              : 'OFFLINE HTML SHELL: bundled engine + fetch(./project.ditherbox.json) over HTTP.'}
+          {/if}
+        {:else if useCdn}
           {inlineJson
-            ? 'SELF-CONTAINED HTML: @ditherbox/engine + inline JSON string in 1 portable file (works via file://).'
-            : 'HTML SHELL: loads ./project.ditherbox.json over HTTP (pair with SAVE JSON on a local/web server).'}
+            ? 'STARTER ZIP (CDN): index.html (inline JSON + CDN engine) + project.ditherbox.json + README.txt.'
+            : 'STARTER ZIP (CDN): index.html (CDN engine) + project.ditherbox.json + README.txt (serve via HTTP).'}
         {:else}
           {inlineJson
-            ? 'ZIP BUNDLE: index.html (inline JSON) + ditherbox-engine.min.js + project.ditherbox.json + README.txt.'
-            : 'ZIP BUNDLE: index.html + ditherbox-engine.min.js + project.ditherbox.json + README.txt (serve via HTTP).'}
+            ? 'STARTER ZIP (OFFLINE): index.html (inline JSON) + ditherbox-engine.min.js + project.ditherbox.json + README.txt.'
+            : 'STARTER ZIP (OFFLINE): index.html + ditherbox-engine.min.js + project.ditherbox.json + README.txt (serve via HTTP).'}
         {/if}
       </div>
 
       <div class="web-links-box">
         <div class="web-links-head">
-          <span>@DITHERBOX/ENGINE DOCS &amp; DEMOS</span>
+          <span>@ANASPECT/DITHERBOX-ENGINE DOCS &amp; DEMOS</span>
           <a
             href={ENGINE_README_URL}
             target="_blank"

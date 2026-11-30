@@ -1,4 +1,4 @@
-# `@ditherbox/engine`
+# `@anaspect/ditherbox-engine`
 
 Headless, pull-based WebGL2 compositing, dithering, procedural generator, and shader effects engine for **DITHERBOX** projects.
 
@@ -12,7 +12,7 @@ Headless, pull-based WebGL2 compositing, dithering, procedural generator, and sh
 ## Installation
 
 ```bash
-pnpm add @ditherbox/engine
+pnpm add @anaspect/ditherbox-engine
 ```
 
 ---
@@ -20,7 +20,7 @@ pnpm add @ditherbox/engine
 ## Quick Start
 
 ```ts
-import { createEngine } from '@ditherbox/engine';
+import { createEngine } from '@anaspect/ditherbox-engine';
 import projectJson from './artwork.ditherbox.json';
 
 const canvas = document.querySelector('canvas')!;
@@ -52,7 +52,7 @@ engine.renderFrame({ time: 0 });
 
 ### `EngineAssets` Injection (Main Thread & `OffscreenCanvas` Workers)
 
-`@ditherbox/engine` never accesses `document`, `window`, `performance`, or `Image` directly. If you omit `assets`, the engine defaults to `OffscreenCanvas` and `fetch` + `createImageBitmap`, making it Worker-compatible out of the box. On the main thread (especially when rasterizing SVG/HTML images or web fonts), pass `createCanvas`, `loadImage`, and `ready`.
+`@anaspect/ditherbox-engine` never accesses `document`, `window`, `performance`, or `Image` directly. If you omit `assets`, the engine defaults to `OffscreenCanvas` and `fetch` + `createImageBitmap`, making it Worker-compatible out of the box. On the main thread (especially when rasterizing SVG/HTML images or web fonts), pass `createCanvas`, `loadImage`, and `ready`.
 
 ---
 
@@ -126,7 +126,7 @@ requestAnimationFrame(tick);
 Use `engine.apply(ops)` for structural edits (adding, removing, reordering, or replacing layers and effects). Supported RFC 6902 operations are `add`, `remove`, `replace`, and `move`:
 
 ```ts
-import { createEffectInstance } from '@ditherbox/engine';
+import { createEffectInstance } from '@anaspect/ditherbox-engine';
 
 engine.apply([
   {

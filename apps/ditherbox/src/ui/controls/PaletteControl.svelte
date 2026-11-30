@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PALETTE_PRESETS } from '@ditherbox/engine';
+  import { PALETTE_PRESETS } from '@anaspect/ditherbox-engine';
   import ColorControl from './ColorControl.svelte';
 
   interface Props {

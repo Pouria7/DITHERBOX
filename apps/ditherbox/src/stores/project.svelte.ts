@@ -18,7 +18,7 @@ import {
   type ParamValue,
   type ProjectData,
   type Transform2D,
-} from '@ditherbox/engine';
+} from '@anaspect/ditherbox-engine';
 
 const MAX_HISTORY = 60;
 

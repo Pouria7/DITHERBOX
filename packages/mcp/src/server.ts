@@ -7,7 +7,7 @@ import {
   GENERATOR_LIST,
   PALETTE_PRESETS,
   RISO_SWATCHES,
-} from '@ditherbox/engine';
+} from '@anaspect/ditherbox-engine';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { StudioWsBridge } from './wsBridge';
@@ -579,7 +579,7 @@ export function createDitherboxMcpServer(bridge: StudioWsBridge): McpServer {
     'render_image',
     {
       description:
-        'Render clean final artwork directly from @ditherbox/engine WebGL2 pipeline (without Studio chrome or transform handles). Optionally save to disk via savePath.',
+        'Render clean final artwork directly from @anaspect/ditherbox-engine WebGL2 pipeline (without Studio chrome or transform handles). Optionally save to disk via savePath.',
       inputSchema: {
         format: z.enum(['image/png', 'image/jpeg', 'image/webp']).optional(),
         width: z.number().int().min(64).max(4096).optional(),

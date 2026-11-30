@@ -1,4 +1,4 @@
-import type { ProjectData } from '@ditherbox/engine';
+import type { ProjectData } from '@anaspect/ditherbox-engine';
 import projectJson from './projects/detroit-313.ditherbox.json';
 import { mountDemoLoop } from './shared';
 

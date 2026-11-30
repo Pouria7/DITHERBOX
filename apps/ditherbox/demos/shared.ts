@@ -8,7 +8,7 @@ import '@fontsource/libre-baskerville/400.css';
 import '@fontsource/libre-baskerville/700.css';
 import './demos.css';
 
-import { createEngine, type DitherEngine, type EngineAssets, type ProjectData } from '@ditherbox/engine';
+import { createEngine, type DitherEngine, type EngineAssets, type ProjectData } from '@anaspect/ditherbox-engine';
 
 export function createDemoAssets(): EngineAssets {
   return {

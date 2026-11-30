@@ -7,7 +7,7 @@ import {
   createTextLayer,
   type PatchOp,
   type ProjectData,
-} from '@ditherbox/engine';
+} from '@anaspect/ditherbox-engine';
 import { downloadBlob, mountDemoLoop } from './shared';
 
 interface ChannelPreset {

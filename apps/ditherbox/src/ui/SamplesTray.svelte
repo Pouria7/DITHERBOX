@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { DitherEngine } from '@ditherbox/engine';
+  import type { DitherEngine } from '@anaspect/ditherbox-engine';
   import { BUILTIN_SAMPLES, type SampleDefinition } from '../samples';
   import { project } from '../stores/project.svelte';
   import { ui } from '../stores/ui.svelte';

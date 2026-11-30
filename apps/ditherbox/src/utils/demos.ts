@@ -20,7 +20,7 @@ export const DEMO_PAGES: DemoPageMeta[] = [
   {
     href: '/demos/detroit-synth.html',
     label: '02 · 313 MP3 SLEEVE',
-    description: '60fps Web Audio FFT modulation on @ditherbox/engine',
+    description: '60fps Web Audio FFT modulation on @anaspect/ditherbox-engine',
   },
   {
     href: '/demos/crt-archive.html',

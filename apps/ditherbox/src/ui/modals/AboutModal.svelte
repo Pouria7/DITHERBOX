@@ -167,7 +167,7 @@
           procedural shader studio featuring 90+ real-time GPU effects and print-shop compositing.
         </p>
         <p>
-          Powered by the zero-dependency <code>@ditherbox/engine</code> package with Mask Groups,
+          Powered by the zero-dependency <code>@anaspect/ditherbox-engine</code> package with Mask Groups,
           Chromium HTML-in-Canvas binding, standalone HTML/ZIP web export, GIF/WebM loops, and a
           local WebSocket MCP bridge for AI agents.
         </p>
@@ -182,7 +182,7 @@
             rel="noopener noreferrer"
             class="readme-link"
           >
-            @DITHERBOX/ENGINE README ↗
+            @ANASPECT/DITHERBOX-ENGINE README ↗
           </a>
         </div>
         <div class="demos-grid">
@@ -201,7 +201,7 @@
       </section>
 
       <div class="spec-bar">
-        WEBGL2 · LOCAL-FIRST · ZERO-BACKEND · @DITHERBOX/ENGINE
+        WEBGL2 · LOCAL-FIRST · ZERO-BACKEND · @ANASPECT/DITHERBOX-ENGINE
       </div>
     {:else}
       <div class="donate-intro">

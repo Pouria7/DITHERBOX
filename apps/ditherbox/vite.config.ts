@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [svelte()],
   resolve: {
     alias: {
-      '@ditherbox/engine': resolve(import.meta.dirname, '../../packages/engine/src/index.ts'),
+      '@anaspect/ditherbox-engine': resolve(import.meta.dirname, '../../packages/engine/src/index.ts'),
     },
   },
   build: {

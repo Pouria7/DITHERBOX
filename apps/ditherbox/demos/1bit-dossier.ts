@@ -1,4 +1,4 @@
-import type { ProjectData } from '@ditherbox/engine';
+import type { ProjectData } from '@anaspect/ditherbox-engine';
 import projectJson from './projects/1bit-parallax.ditherbox.json';
 import { mountDemoLoop } from './shared';
 

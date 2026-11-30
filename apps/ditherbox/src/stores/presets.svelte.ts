@@ -2,7 +2,7 @@ import {
   createEffectInstance,
   nextId,
   type EffectInstance,
-} from '@ditherbox/engine';
+} from '@anaspect/ditherbox-engine';
 import { clonePlain } from './project.svelte';
 
 export interface EffectPreset {

@@ -6,7 +6,7 @@
     type EffectInstance,
     type ParamAnimationConfig,
     type ParamValue,
-  } from '@ditherbox/engine';
+  } from '@anaspect/ditherbox-engine';
   import { presets } from '../stores/presets.svelte';
   import { project } from '../stores/project.svelte';
   import { ui } from '../stores/ui.svelte';

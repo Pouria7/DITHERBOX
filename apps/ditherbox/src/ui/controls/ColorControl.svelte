@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { RISO_SWATCHES } from '@ditherbox/engine';
+  import { RISO_SWATCHES } from '@anaspect/ditherbox-engine';
 
   interface Props {
     id: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildExportHtmlDocument } from '../webExporter';
+import { buildExportHtmlDocument, ENGINE_CDN_URL } from '../webExporter';
 
 describe('webExporter', () => {
   it('embeds inline JSON string and escapes closing script tags when inlineJson is true', () => {
@@ -36,5 +36,22 @@ describe('webExporter', () => {
     expect(html).toContain('fetch("./project.ditherbox.json")');
     expect(html).toContain('const PROJECT_JSON = await res.text();');
     expect(html).not.toContain('{\\"name\\":\\"External\\"}');
+  });
+
+  it('references jsDelivr CDN bundle when ENGINE_CDN_URL is passed', () => {
+    const html = buildExportHtmlDocument({
+      title: 'CDN Demo',
+      width: 1080,
+      height: 1080,
+      backgroundColor: '#111111',
+      projectJson: '{"name":"CDN Demo"}',
+      inlineJson: true,
+      engineScriptSrc: ENGINE_CDN_URL,
+    });
+
+    expect(html).toContain(
+      `<script src="https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.0/dist/ditherbox-engine.iife.min.js"></script>`
+    );
+    expect(html).toContain('const PROJECT_JSON = "{\\"name\\":\\"CDN Demo\\"}";');
   });
 });

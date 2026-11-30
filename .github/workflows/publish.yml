@@ -1,0 +1,63 @@
+name: Publish npm Packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which package(s) to publish
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - engine
+          - mcp
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js (with npm registry for OIDC)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+          cache: pnpm
+
+      - name: Upgrade npm for Trusted Publishing (OIDC >= 11.5.1)
+        run: npm install -g npm@latest && npm --version
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build, lint, typecheck, and test
+        run: |
+          pnpm run build
+          pnpm run lint
+          pnpm run check
+          pnpm test -- --run
+
+      - name: Publish @anaspect/ditherbox-engine
+        if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'engine'
+        working-directory: packages/engine
+        run: npm publish --provenance --access public
+
+      - name: Publish @anaspect/ditherbox-mcp
+        if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'mcp'
+        working-directory: packages/mcp
+        run: npm publish --provenance --access public

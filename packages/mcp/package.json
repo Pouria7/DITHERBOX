@@ -1,5 +1,5 @@
 {
-  "name": "ditherbox-mcp",
+  "name": "@anaspect/ditherbox-mcp",
   "version": "0.1.0",
   "description": "Local zero-config MCP server for controlling DITHERBOX Studio via WebSocket.",
   "license": "MIT",
@@ -53,7 +53,7 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
-    "@ditherbox/engine": "workspace:*",
+    "@anaspect/ditherbox-engine": "workspace:*",
     "@types/node": "^22.0.0",
     "@types/ws": "^8.18.0",
     "esbuild": "^0.25.0",

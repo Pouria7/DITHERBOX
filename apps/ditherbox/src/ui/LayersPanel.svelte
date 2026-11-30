@@ -9,7 +9,7 @@
     createShapeLayer,
     createTextLayer,
     type Layer,
-  } from '@ditherbox/engine';
+  } from '@anaspect/ditherbox-engine';
   import { project } from '../stores/project.svelte';
   import { ui } from '../stores/ui.svelte';
   import { attachImeSafeEnter } from '../utils/ime';

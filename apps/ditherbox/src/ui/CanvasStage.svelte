@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { createEngine, createImageLayer, type DitherEngine } from '@ditherbox/engine';
+  import { createEngine, createImageLayer, type DitherEngine } from '@anaspect/ditherbox-engine';
   import { clonePlain, project } from '../stores/project.svelte';
   import { ui } from '../stores/ui.svelte';
   import { createBrowserEngineAssets } from '../utils/browserAssets';

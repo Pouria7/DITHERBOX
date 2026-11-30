@@ -1,5 +1,5 @@
 {
-  "name": "@ditherbox/engine",
+  "name": "@anaspect/ditherbox-engine",
   "version": "0.1.0",
   "description": "Headless WebGL2 compositing, dithering, and procedural shader engine for DITHERBOX projects.",
   "license": "MIT",

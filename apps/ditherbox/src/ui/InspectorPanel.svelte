@@ -11,7 +11,7 @@
     type ShapeKind,
     type ShapeLayer,
     type TextLayer,
-  } from '@ditherbox/engine';
+  } from '@anaspect/ditherbox-engine';
   import { project } from '../stores/project.svelte';
   import { ui } from '../stores/ui.svelte';
   import EffectStack from './EffectStack.svelte';

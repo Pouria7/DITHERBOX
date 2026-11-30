@@ -11,7 +11,7 @@ import {
   parseAndValidateProject,
   serializeProject,
   type Layer,
-} from '@ditherbox/engine';
+} from '@anaspect/ditherbox-engine';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_SAMPLES } from '../../samples';
 

@@ -1,4 +1,4 @@
-import { serializeProject, type ProjectData } from '@ditherbox/engine';
+import { serializeProject, type ProjectData } from '@anaspect/ditherbox-engine';
 import { ENGINE_README_URL, REPO_URL } from './demos';
 import { downloadBlob, slugifyName } from './exporter';
 import { createZipBlob } from './zipBuilder';
@@ -16,8 +16,12 @@ export interface BuildExportHtmlOptions {
   jsonFilename?: string;
 }
 
+export const ENGINE_CDN_URL =
+  'https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.0/dist/ditherbox-engine.iife.min.js';
+
 export interface WebExportOptions {
   inlineJson: boolean;
+  useCdn?: boolean;
 }
 
 let cachedEngineBundle: string | null = null;
@@ -52,7 +56,7 @@ function escapeScriptBody(code: string): string {
 }
 
 /**
- * Generates a standalone HTML5 runtime document backed by @ditherbox/engine.
+ * Generates a standalone HTML5 runtime document backed by @anaspect/ditherbox-engine.
  */
 export function buildExportHtmlDocument(opts: BuildExportHtmlOptions): string {
   const safeTitle = escapeHtml(opts.title || 'DITHERBOX Export');
@@ -211,7 +215,8 @@ export async function exportWebHtml(
   project: ProjectData,
   options: WebExportOptions
 ): Promise<void> {
-  const engineCode = await loadEngineBundleSource();
+  const useCdn = options.useCdn === true;
+  const engineCode = useCdn ? undefined : await loadEngineBundleSource();
   const projectJson = serializeProject(project);
   const html = buildExportHtmlDocument({
     title: project.name,
@@ -221,7 +226,9 @@ export async function exportWebHtml(
     transparentBackground: project.transparentBackground,
     projectJson,
     inlineJson: options.inlineJson,
-    inlineEngineCode: engineCode,
+    ...(useCdn
+      ? { engineScriptSrc: ENGINE_CDN_URL }
+      : { inlineEngineCode: engineCode }),
   });
 
   const slug = slugifyName(project.name);
@@ -232,7 +239,8 @@ export async function exportWebZip(
   project: ProjectData,
   options: WebExportOptions
 ): Promise<void> {
-  const engineCode = await loadEngineBundleSource();
+  const useCdn = options.useCdn === true;
+  const engineCode = useCdn ? undefined : await loadEngineBundleSource();
   const projectJson = serializeProject(project);
   const html = buildExportHtmlDocument({
     title: project.name,
@@ -242,18 +250,24 @@ export async function exportWebZip(
     transparentBackground: project.transparentBackground,
     projectJson,
     inlineJson: options.inlineJson,
-    engineScriptSrc: './ditherbox-engine.min.js',
+    engineScriptSrc: useCdn ? ENGINE_CDN_URL : './ditherbox-engine.min.js',
     jsonFilename: 'project.ditherbox.json',
   });
+
+  const filesList = [
+    '- index.html              Standalone WebGL2 canvas runtime page',
+    ...(useCdn
+      ? [`- Engine loaded via CDN:  ${ENGINE_CDN_URL}`]
+      : ['- ditherbox-engine.min.js Bundled @anaspect/ditherbox-engine browser runtime']),
+    '- project.ditherbox.json  Portable DITHERBOX project file',
+  ];
 
   const readme = [
     `${project.name} — DITHERBOX Web Export`,
     '======================================',
     '',
     'Files included:',
-    '- index.html              Standalone WebGL2 canvas runtime page',
-    '- ditherbox-engine.min.js Bundled @ditherbox/engine browser runtime',
-    '- project.ditherbox.json  Portable DITHERBOX project file',
+    ...filesList,
     '',
     'How to run:',
     options.inlineJson
@@ -261,17 +275,19 @@ export async function exportWebZip(
       : '- External JSON mode is active: serve this folder over HTTP (e.g. "npx serve .") so fetch("./project.ditherbox.json") succeeds.',
     '',
     'Learn more & programmatic API:',
-    `- @ditherbox/engine README: ${ENGINE_README_URL}`,
+    `- @anaspect/ditherbox-engine README: ${ENGINE_README_URL}`,
     `- DITHERBOX Studio & Demos: ${REPO_URL}`,
     '',
   ].join('\n');
 
-  const blob = createZipBlob([
+  const zipEntries = [
     { name: 'index.html', data: html },
-    { name: 'ditherbox-engine.min.js', data: engineCode },
+    ...(engineCode ? [{ name: 'ditherbox-engine.min.js', data: engineCode }] : []),
     { name: 'project.ditherbox.json', data: projectJson },
     { name: 'README.txt', data: readme },
-  ]);
+  ];
+
+  const blob = createZipBlob(zipEntries);
 
   const slug = slugifyName(project.name);
   downloadBlob(blob, `${slug}-web.zip`);

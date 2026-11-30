@@ -9,7 +9,7 @@ import {
   defaultTransform,
   nextId,
   type ProjectData,
-} from '@ditherbox/engine';
+} from '@anaspect/ditherbox-engine';
 import { RISO_STAR_SEAL_SVG } from './svgAssets';
 
 export type GalleryCategory =

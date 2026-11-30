@@ -1,4 +1,4 @@
-import type { DitherEngine, ProjectData } from '@ditherbox/engine';
+import type { DitherEngine, ProjectData } from '@anaspect/ditherbox-engine';
 import { encodeAnimatedGif, type GifFrameInput } from './gifEncoder';
 
 export type StillFormat = 'image/png' | 'image/jpeg' | 'image/webp';

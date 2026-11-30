@@ -1,4 +1,4 @@
-import type { ProjectData } from '@ditherbox/engine';
+import type { ProjectData } from '@anaspect/ditherbox-engine';
 import type { UserGalleryCategory } from '../samples';
 
 const DB_NAME = 'ditherbox-db';

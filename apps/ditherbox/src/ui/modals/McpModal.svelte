@@ -18,7 +18,7 @@
   let mcpConfigJson = $derived.by(() => {
     const serverConfig: Record<string, unknown> = {
       command: 'npx',
-      args: ['-y', 'ditherbox-mcp'],
+      args: ['-y', '@anaspect/ditherbox-mcp'],
     };
     if (activeWsPort !== 41937) {
       serverConfig.env = { DITHERBOX_WS_PORT: String(activeWsPort) };
@@ -34,7 +34,7 @@
     );
   });
 
-  const NPX_COMMAND = 'npx -y ditherbox-mcp';
+  const NPX_COMMAND = 'npx -y @anaspect/ditherbox-mcp';
 
   const CAPABILITIES = [
     {

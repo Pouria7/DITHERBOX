@@ -4,8 +4,8 @@ Contributions, shader ideas, bug reports, and documentation fixes are welcome!
 
 ## Monorepo Layout
 
-- `packages/engine` (`@ditherbox/engine`): Headless, zero-dependency WebGL2 compositing & dithering engine (no DOM/Svelte imports in `src/`).
-- `packages/mcp` (`ditherbox-mcp`): Local WebSocket + stdio MCP server for controlling Studio from AI agents.
+- `packages/engine` (`@anaspect/ditherbox-engine`): Headless, zero-dependency WebGL2 compositing & dithering engine (no DOM/Svelte imports in `src/`).
+- `packages/mcp` (`@anaspect/ditherbox-mcp`): Local WebSocket + stdio MCP server for controlling Studio from AI agents.
 - `apps/ditherbox`: Svelte 5 WebGL2 studio UI and interactive web demos.
 
 ## Local Development

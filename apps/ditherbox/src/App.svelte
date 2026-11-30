@@ -4,7 +4,7 @@
     parseAndValidateProject,
     serializeProject,
     type DitherEngine,
-  } from '@ditherbox/engine';
+  } from '@anaspect/ditherbox-engine';
   import { project } from './stores/project.svelte';
   import { ui } from './stores/ui.svelte';
   import CanvasStage from './ui/CanvasStage.svelte';

@@ -7,7 +7,7 @@
     ParamValue,
     PointValue,
     TextureValue,
-  } from '@ditherbox/engine';
+  } from '@anaspect/ditherbox-engine';
   import AngleControl from './AngleControl.svelte';
   import CheckboxControl from './CheckboxControl.svelte';
   import ColorControl from './ColorControl.svelte';

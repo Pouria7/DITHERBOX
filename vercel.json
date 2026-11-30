@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm --filter @ditherbox/engine build && pnpm --filter ditherbox-app build",
+  "buildCommand": "pnpm --filter @anaspect/ditherbox-engine build && pnpm --filter ditherbox-app build",
   "outputDirectory": "apps/ditherbox/dist",
   "headers": [
     {

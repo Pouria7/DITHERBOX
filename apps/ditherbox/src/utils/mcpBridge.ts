@@ -29,7 +29,7 @@ import {
   type ProjectData,
   type ShapeKind,
   type Transform2D,
-} from '@ditherbox/engine';
+} from '@anaspect/ditherbox-engine';
 import { clonePlain, project } from '../stores/project.svelte';
 import { ui } from '../stores/ui.svelte';
 

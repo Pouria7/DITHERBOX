@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PointValue } from '@ditherbox/engine';
+  import type { PointValue } from '@anaspect/ditherbox-engine';
 
   interface Props {
     id: string;

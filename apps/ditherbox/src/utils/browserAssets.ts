@@ -1,4 +1,4 @@
-import type { EngineAssets } from '@ditherbox/engine';
+import type { EngineAssets } from '@anaspect/ditherbox-engine';
 
 export function createBrowserEngineAssets(): EngineAssets {
   return {
