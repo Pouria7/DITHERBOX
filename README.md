@@ -1,71 +1,113 @@
 # DITHERBOX
 
-A client-side, layer-based WebGL2 image-effects and generative graphic design studio built with **Vite + Svelte 5 (runes) + TypeScript + raw WebGL2** and plain CSS custom properties.
+> Local-first **WebGL2 dithering, risograph, halftone, CRT, and procedural shader studio** — runs 100% in your browser with zero backend.
 
-## Features
+[![Live Studio](https://img.shields.io/badge/Live_Studio-myditherbox.vercel.app-FF5CC8?style=for-the-badge)](https://myditherbox.vercel.app)
+[![@anaspect/ditherbox-engine](https://img.shields.io/npm/v/@anaspect/ditherbox-engine?style=for-the-badge&label=%40anaspect%2Fditherbox-engine&color=111111)](https://www.npmjs.com/package/@anaspect/ditherbox-engine)
+[![@anaspect/ditherbox-mcp](https://img.shields.io/npm/v/@anaspect/ditherbox-mcp?style=for-the-badge&label=%40anaspect%2Fditherbox-mcp&color=FF6A1A)](https://www.npmjs.com/package/@anaspect/ditherbox-mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-ECE6D8?style=for-the-badge)](./LICENSE)
 
-- **Layer Compositing Pipeline**: Generator layers (16 procedural shaders), Typography layers (installed fonts, weight, tracking, line height, outline), Image/SVG layers (drag & drop, paste, file picker), Vector SDF Shape layers, Adjustment layers, and recursive Group layers — each with opacity, 17 Porter-Duff blend modes, 2D transform handles, optional luminance masks, and an ordered GPU effect stack.
-- **65 Built-in WebGL2 Effects** across 6 categories:
-  - **Dither & Halftone**: Ordered Bayer (2×2 to 16×16), Blue/IGN/White Noise Dither, 1-Bit Threshold, Halftone (dots/squares/lines/crosses), CMYK Multi-Angle Halftone, Stipple/Crosshatch, Palette Quantize (Game Boy, CGA, Mac, PICO-8, Riso presets + custom swatches), Gradient Map.
-  - **Pattern & Field**: Concentric Rings, Moiré Interference, Stripes/Checker/Grid, Rutt-Etra Wave Lines, Truchet Maze, Voronoi, Perlin/FBM/Plasma Wash, Flow Field, Topographic Contours.
-  - **Distortion**: Pixelate/Mosaic, Wave/Ripple, Swirl/Vortex, Bulge/Pinch/Fisheye, Kaleidoscope, Symmetry Mirror, Polar Coordinates, Liquid Domain Warp, Gravity Melt, Slice Shift, Spatial Jitter, Metaballs/Gooey Blob.
-  - **Glitch & Retro**: RGB Split, Scanlines, CRT Monitor, VHS Tape Degradation, Datamosh, Pixel Sort, ASCII 5×7 Character Matrix, LED Matrix, Bit-Crush.
-  - **Color & Tone**: Brightness/Contrast, HSL, Levels, Tone Curves, Invert, Posterize, Solarize, Channel Mixer, Color Key/Replace, Split-Tone/Tint.
-  - **Blur, Light & Stylize**: Multi-pass Gaussian & Box Blur, Motion Blur, Radial/Zoom Blur, Multi-pass Bloom, Sharpen, Sobel Edge Detect, Emboss, Sticker Outline, Multi-pass Drop Shadow, Inner Shadow, Long Shadow/Extrude, Vignette, Film Grain, Paper Texture, Ink Bleed, Riso Misregistration Overprint.
-- **Per-Parameter LFO Animation**: Animate sliders, numbers, and angles with sine/triangle/saw/pulse LFOs (`uTime` loop runs only when active).
-- **7 Built-in Editable Samples** with live WebGL-rendered gallery thumbnails.
-- **Export & Persistence**: Still export (`PNG`, `JPG`, `WebP` at `1×`/`2×`/`4×`/custom + transparent background), Animated export (`GIF` & `WebM`), JSON Save/Load, and automatic IndexedDB persistence.
+If you find DITHERBOX useful, please consider **starring the repository** or [sharing feedback / requesting an effect](https://github.com/Pouria7/DITHERBOX/issues/new)!
 
-## Commands
-
-```sh
-pnpm install
-pnpm run dev        # Start local dev server
-pnpm run check      # Svelte & strict TypeScript check
-pnpm test -- --run  # Run Vitest unit suites
-pnpm run build      # Production bundle
-```
-
-## Architecture
-
-- `src/engine/` — Raw WebGL2 context (`GLContext.ts`), reusable FBO pool (`FramebufferPool.ts`), 2D Canvas rasterizer (`LayerRasterizer.ts`), shared GLSL chunks (`src/engine/glsl/`), and ping-pong compositor (`Compositor.ts`).
-- `src/effects/` — Data-driven effect schema (`types.ts`), automatic GLSL uniform generator/binder (`uniformBinder.ts`), central `registry.ts`, and 1 file per effect under `src/effects/items/`.
-- `src/stores/` — Svelte 5 rune stores for project state & Undo/Redo (`project.svelte.ts`), viewport/theme (`ui.svelte.ts`), and effect presets (`presets.svelte.ts`).
-- `src/ui/` — Brutalist print-shop studio interface, auto-generated parameter controls (`src/ui/controls/`), and native `<dialog>` modals (`src/ui/modals/`).
+![DITHERBOX Studio UI](docs/media/studio-ui.png)
 
 ---
 
-## How to Add a New Effect in 5 Minutes
+## Sample Outputs
 
-Effects are completely data-driven: the Inspector UI, GLSL uniform declarations, LFO animation controls, and serialization are all generated automatically from your effect definition.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/media/output-bayer.png" alt="8x8 Bayer Dither Plasma Output" width="100%" /><br />
+      <sub><strong>8×8 Ordered Bayer Dither + Plasma Typography</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/media/output-filmstrip.png" alt="6-Frame Animated LFO Filmstrip" width="100%" /><br />
+      <sub><strong>Live Multi-Frame Animated Shader Strip (via MCP)</strong></sub>
+    </td>
+  </tr>
+</table>
 
-1. **Create one file** in `src/effects/items/my-effect.ts`:
+---
 
-```ts
-import type { EffectDefinition } from '../types';
+## Highlights
 
-const effect: EffectDefinition = {
-  id: 'my-effect',
-  name: 'My Cool Effect',
-  category: 'color', // 'dither' | 'pattern' | 'distortion' | 'glitch' | 'color' | 'blur-stylize'
-  description: 'One-line description shown in tooltips.',
-  usesTime: false, // set true if your shader uses uTime directly
-  params: [
-    { key: 'amount', label: 'Intensity', type: 'slider', default: 0.5, min: 0, max: 1, step: 0.01, animatable: true },
-    { key: 'tint', label: 'Tint Ink', type: 'color', default: '#FF5CC8' },
-  ],
-  fragmentShader: `
-void main() {
-  vec4 src = texture(uTex, vUv);
-  // Uniforms u_amount and u_tint are declared & bound automatically!
-  // Built-in helpers available: luma(), snoise(), fbm(), bayerValue(), rot2(), aspectUv()
-  fragColor = vec4(mix(src.rgb, u_tint, u_amount), src.a);
-}
-`,
-};
+- **Compositing & Masking**: Generator layers (`16` procedural GLSL shaders), Typography, Image/SVG (drag-and-drop & paste), Vector SDF Shapes, Mask Groups, Adjustment layers, and recursive Groups with `17` blend modes.
+- **65 Built-in WebGL2 Effects**: Bayer/IGN/White Noise dither, CMYK & Risograph halftone/overprint, CRT/VHS/RGB-split glitch, domain warp, metaballs, stipple, contours, multi-pass blur/bloom, and per-parameter LFO animation.
+- **Standalone Export**: Lossless `PNG` / `JPEG` / `WebP` (`1×`–`4×` + transparent background), animated `GIF` / `WebM`, and **Web HTML / Starter ZIP** (tiny jsDelivr CDN or 100% offline bundle with inline JSON for `file://`).
+- **Chromium HTML-in-Canvas (Experimental)**: Bind interactive live DOM elements inside WebGL2 layers via `engine.bindElement()`.
+- **Local AI MCP Control**: Drive Studio directly from Claude Desktop, Cursor, or Antigravity via `@anaspect/ditherbox-mcp`.
 
-export default effect;
+---
+
+## Live Interactive Demos
+
+- [01 · 1-Bit Parallax Dossier](https://myditherbox.vercel.app/demos/1bit-dossier.html) — Scroll-driven layer parallax via `engine.update()`
+- [02 · 313 MP3 Audio Sleeve](https://myditherbox.vercel.app/demos/detroit-synth.html) — 60fps Web Audio FFT modulation
+- [03 · CRT Mouse Look](https://myditherbox.vercel.app/demos/crt-archive.html) — Interactive Mask Group spotlight & `engine.apply(ops)`
+- [04 · HTML-in-Canvas Lab (Beta)](https://myditherbox.vercel.app/demos/html-canvas-lab.html) — Interactive DOM bound via `bindElement()`
+
+---
+
+## Packages
+
+### 1. `@anaspect/ditherbox-engine`
+
+Zero-dependency headless WebGL2 compositing & shader engine ([Engine README](./packages/engine/README.md)):
+
+```bash
+npm install @anaspect/ditherbox-engine
 ```
 
-2. **Register it** in `src/effects/registry.ts` by importing `myEffect` and adding it to `EFFECT_LIST`.
-3. **Run `pnpm test -- --run`** (validates schema defaults and generated GLSL) and click **TEST SHADERS** in the bottom status bar to confirm WebGL2 compiles cleanly!
+Or use directly in any browser HTML file via **jsDelivr CDN**:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@anaspect/ditherbox-engine@0.1.0/dist/ditherbox-engine.iife.min.js"></script>
+<script>
+  const engine = DitherboxEngine.createEngine({ canvas: document.querySelector('canvas') });
+</script>
+```
+
+### 2. `@anaspect/ditherbox-mcp`
+
+Control DITHERBOX Studio locally over WebSocket (`ws://127.0.0.1:41937`) from your AI agent ([MCP README](./packages/mcp/README.md)):
+
+```json
+{
+  "mcpServers": {
+    "ditherbox": {
+      "command": "npx",
+      "args": ["-y", "@anaspect/ditherbox-mcp"]
+    }
+  }
+}
+```
+
+---
+
+## Local Development
+
+```bash
+pnpm install
+pnpm run dev        # Start Studio & demos locally
+pnpm run build      # Build engine, MCP, and Studio app
+pnpm run lint       # Lint engine DOM-free boundary
+pnpm run check      # TypeScript + Svelte check
+pnpm test -- --run  # Run Vitest unit tests
+```
+
+Contributions welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md).
+
+---
+
+## Support / Donate
+
+DITHERBOX is free, open-source, and built independently. If it helps your art, design, or web experiments, consider starring the repo or supporting development:
+
+| Asset | Network | Address |
+| --- | --- | --- |
+| **Bitcoin (`BTC`)** | Native SegWit | `bc1qv82vc5tyrxtkqu6qyrfc9743u3wzxngk9f7nk9` |
+| **Ethereum (`ETH`)** | ERC-20 | `0x165b5F7016a19079dc3DE36956157082A8D5284A` |
+| **Tether / BNB (`USDT`)** | BEP-20 (BSC) · ERC-20 | `0x165b5F7016a19079dc3DE36956157082A8D5284A` |
+
+Made by [@Pouria7](https://github.com/Pouria7) · [MIT License](./LICENSE)
