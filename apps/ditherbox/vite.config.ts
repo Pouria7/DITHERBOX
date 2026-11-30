@@ -4,15 +4,20 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [svelte()],
+  resolve: {
+    alias: {
+      '@ditherbox/engine': resolve(import.meta.dirname, '../../packages/engine/src/index.ts'),
+    },
+  },
   build: {
     target: 'es2022',
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        oneBitDossier: resolve(__dirname, 'demos/1bit-dossier.html'),
-        detroitSynth: resolve(__dirname, 'demos/detroit-synth.html'),
-        crtArchive: resolve(__dirname, 'demos/crt-archive.html'),
-        htmlCanvasLab: resolve(__dirname, 'demos/html-canvas-lab.html'),
+        main: resolve(import.meta.dirname, 'index.html'),
+        oneBitDossier: resolve(import.meta.dirname, 'demos/1bit-dossier.html'),
+        detroitSynth: resolve(import.meta.dirname, 'demos/detroit-synth.html'),
+        crtArchive: resolve(import.meta.dirname, 'demos/crt-archive.html'),
+        htmlCanvasLab: resolve(import.meta.dirname, 'demos/html-canvas-lab.html'),
       },
     },
   },
