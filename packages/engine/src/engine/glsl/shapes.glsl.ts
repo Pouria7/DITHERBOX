@@ -38,18 +38,24 @@ float sdSegment(vec2 p, vec2 a, vec2 b) {
 }
 
 float sdPolygon(vec2 p, float r, int n) {
-  float fn = float(max(n, 3));
-  float an = PI / fn;
-  float en = PI / fn;
-  vec2 acs = vec2(cos(an), sin(an));
-  vec2 ecs = vec2(cos(en), sin(en));
-  // Rotate so flat bottom / point up
-  float a = atan(p.x, p.y);
-  float bn = mod(a, 2.0 * an) - an;
-  vec2 q = length(p) * vec2(cos(bn), abs(sin(bn)));
-  q -= r * acs;
-  q += ecs * clamp(-dot(q, ecs), 0.0, r * acs.y / max(ecs.y, 1e-5));
-  return length(q) * sign(q.x);
+  float fn  = float(max(n, 3));
+  float an  = PI / fn;
+  float acs = cos(an);
+  float asn = sin(an);
+  vec2  nrm = vec2(acs, asn);    // outward normal of the near edge
+  vec2  dir = vec2(-asn, acs);   // unit vector along that edge
+
+  // Fold into the wedge [0, an] around +x (rotation + mirror symmetry)
+  float bn = mod(atan(p.x, p.y), 2.0 * an) - an;
+  vec2  q  = length(p) * vec2(cos(bn), abs(sin(bn)));
+
+  // In this wedge the boundary is the half-edge from V = (r,0) to the midpoint.
+  vec2  w = q - vec2(r, 0.0);
+  float s = dot(w, dir);         // position along edge, measured from V
+  w -= max(s, 0.0) * dir;        // clamp the projection at the vertex V
+  float u = dot(w, nrm);         // signed distance to the edge line
+
+  return length(w) * sign(u);
 }
 
 float sdStar(vec2 p, float r, int n, float innerRatio) {
