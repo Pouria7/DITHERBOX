@@ -16,17 +16,31 @@
   } from '../../utils/demos';
   import { attachDialogLightDismiss } from '../../utils/dialogPolyfill';
   import { trackEvent } from '../../utils/analytics';
+  import {
+    resolveAboutDeepLink,
+    stripAboutDeepLinkFromUrl,
+    type AboutModalTab,
+  } from '../../utils/aboutDeepLink';
 
   let dialogEl: HTMLDialogElement | undefined = $state();
-  let activeTab = $state<'overview' | 'donate'>('overview');
+  let activeTab = $state<AboutModalTab>('overview');
   let copiedWalletId = $state<string | null>(null);
   let shareState = $state<'idle' | 'copied' | 'shared'>('idle');
   let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
-  export function open(tab: 'overview' | 'donate' = 'overview'): void {
+  export function open(tab: AboutModalTab = 'overview'): void {
     activeTab = tab;
     if (!dialogEl?.open) {
       dialogEl?.showModal();
+    }
+  }
+
+  function handleDialogClose(): void {
+    if (typeof window === 'undefined') return;
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const cleaned = stripAboutDeepLinkFromUrl(window.location.href);
+    if (cleaned !== current) {
+      window.history.replaceState(null, '', cleaned);
     }
   }
 
@@ -66,6 +80,12 @@
     ui.openAboutModal = open;
     if (!dialogEl) return;
     const detach = attachDialogLightDismiss(dialogEl);
+    if (typeof window !== 'undefined') {
+      const initialTab = resolveAboutDeepLink(window.location.search, window.location.hash);
+      if (initialTab) {
+        open(initialTab);
+      }
+    }
     return () => {
       detach();
       if (feedbackTimer) clearTimeout(feedbackTimer);
@@ -77,6 +97,7 @@
   bind:this={dialogEl}
   class="brutal-dialog about-dialog"
   {...({ closedby: 'any' } as Record<string, string>)}
+  onclose={handleDialogClose}
   aria-labelledby="about-title"
 >
   <header class="dlg-head">

@@ -6,6 +6,7 @@
 [![@anaspect/ditherbox-engine](https://img.shields.io/npm/v/@anaspect/ditherbox-engine?style=for-the-badge&label=%40anaspect%2Fditherbox-engine&color=111111)](https://www.npmjs.com/package/@anaspect/ditherbox-engine)
 [![@anaspect/ditherbox-mcp](https://img.shields.io/npm/v/@anaspect/ditherbox-mcp?style=for-the-badge&label=%40anaspect%2Fditherbox-mcp&color=FF6A1A)](https://www.npmjs.com/package/@anaspect/ditherbox-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ECE6D8?style=for-the-badge)](./LICENSE)
+[![Donate](https://img.shields.io/badge/Donate-%E2%99%A5-FF5CC8?style=for-the-badge)](https://myditherbox.vercel.app/?donate)
 
 If you find DITHERBOX useful, please consider **starring the repository** or [sharing feedback / requesting an effect](https://github.com/Pouria7/DITHERBOX/issues/new)!
 
@@ -102,7 +103,9 @@ Contributions welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY
 
 ## Support / Donate
 
-DITHERBOX is free, open-source, and built independently. If it helps your art, design, or web experiments, consider starring the repo or supporting development:
+DITHERBOX is free, open-source, and built independently. If it helps your art, design, or web experiments, consider starring the repo or supporting development.
+
+Open the [interactive Donate panel in DITHERBOX Studio](https://myditherbox.vercel.app/?donate) for one-click copy, or use the addresses below:
 
 | Asset | Network | Address |
 | --- | --- | --- |
