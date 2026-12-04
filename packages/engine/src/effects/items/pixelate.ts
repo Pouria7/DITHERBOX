@@ -20,7 +20,7 @@ void main() {
   vec2 cell = floor(px);
   vec2 frac = fract(px) - 0.5;
   if (u_gap > 0.005 && max(abs(frac.x), abs(frac.y)) > 0.5 - u_gap) {
-    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    fragColor = vec4(0.0);
     return;
   }
   vec2 samplePx = (cell + 0.5 - (u_brickOffset == 1 ? vec2(mod(cell.y, 2.0) * 0.5, 0.0) : vec2(0.0))) * s;
