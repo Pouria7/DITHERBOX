@@ -173,14 +173,14 @@
       >
         SAMPLES
       </button>
-      <button
+      <!-- <button
         type="button"
         class="studio-btn"
         onclick={() => ui.openGalleryModal?.()}
         title="Open Samples & User Gallery"
       >
         GALLERY
-      </button>
+      </button> -->
       <button
         type="button"
         class="studio-btn"
@@ -211,6 +211,9 @@
       <button type="button" class="studio-btn" onclick={() => jsonInputEl?.click()} title="Open JSON Project">
         LOAD
       </button>
+
+      <span class="bar-sep" role="separator" aria-orientation="vertical"></span>
+
       <button
         type="button"
         class="studio-btn"
@@ -219,14 +222,8 @@
       >
         {ui.resolvedScheme === 'dark' ? 'PAPER' : 'INK'}
       </button>
-      <button
-        type="button"
-        class="studio-btn"
-        onclick={() => ui.openShortcutsModal?.()}
-        title="Keyboard Shortcuts (?)"
-      >
-        ?
-      </button>
+
+      
       <button
         type="button"
         class="studio-btn"

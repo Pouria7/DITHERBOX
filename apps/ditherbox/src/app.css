@@ -74,6 +74,7 @@
 
     /* Single loud accent + small safety orange CTA accent */
     --accent-pink: #FF5CC8;
+    --accent-pink-40: rgba(255, 92, 201, 0.4);
     --accent-orange: #FF6A1A;
     --accent-ink: #111111;
 

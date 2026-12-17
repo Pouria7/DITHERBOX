@@ -102,7 +102,13 @@
 >
   <header class="dlg-head">
     <h2 id="about-title" class="dlg-title">ABOUT DITHERBOX</h2>
+          <button
+        type="button"
+        class="studio-btn"
+        onclick={() => ui.openShortcutsModal?.()}
+        title="Keyboard Shortcuts (?)" >Shortcuts ?</button>
     <button type="button" class="studio-btn" onclick={() => dialogEl?.close()}>CLOSE ×</button>
+    
   </header>
 
   <div class="dlg-tabs" role="tablist">

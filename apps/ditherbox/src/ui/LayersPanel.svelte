@@ -948,6 +948,10 @@
     box-shadow: 3px 3px 0 var(--ink);
   }
 
+  .layer-item.is-selected .group-children .layer-item{
+    background-color: var(--accent-pink-40) ;
+  }
+
   .layer-item.is-selected .drag-handle,
   .layer-item.is-selected .vis-btn,
   .layer-item.is-selected .layer-quick-btns,
