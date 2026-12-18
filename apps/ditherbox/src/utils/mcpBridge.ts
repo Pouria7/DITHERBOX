@@ -2,6 +2,7 @@ import {
   applyPatchOpsAtomic,
   createAdjustmentLayer,
   createBlankProject,
+  createDefaultLayerFillGradient,
   createEffectInstance,
   createGeneratorLayer,
   createGroupLayer,
@@ -12,6 +13,7 @@ import {
   createStarterProject,
   createTextLayer,
   getEffectDefinition,
+  normalizeLayerFillGradient,
   normalizeProjectData,
   parseAndValidateProject,
   surfaceToBlob,
@@ -23,6 +25,7 @@ import {
   type HtmlLayer,
   type ImageLayer,
   type Layer,
+  type LayerFillType,
   type ParamAnimationConfig,
   type ParamValue,
   type PatchOp,
@@ -129,10 +132,14 @@ function summarizeLayer(layer: Layer): Record<string, unknown> {
     base.text = layer.text;
     base.fontFamily = layer.fontFamily;
     base.fontSize = layer.fontSize;
+    base.fillType = layer.fillType ?? 'solid';
+    if (layer.fillGradient) base.fillGradient = layer.fillGradient;
   } else if (layer.kind === 'shape') {
     base.shapeKind = layer.shapeKind;
     base.width = layer.width;
     base.height = layer.height;
+    base.fillType = layer.fillType ?? 'solid';
+    if (layer.fillGradient) base.fillGradient = layer.fillGradient;
   } else if (layer.kind === 'html') {
     base.elementId = layer.elementId;
     base.width = layer.width;
@@ -382,6 +389,18 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
             break;
           }
           case 'text': {
+            const baseColor = typeof params.color === 'string' ? params.color : '#111111';
+            const altColor = baseColor.toLowerCase() === '#ff5cc8' ? '#111111' : '#FF5CC8';
+            const hasFillGradient =
+              params.fillGradient !== undefined &&
+              params.fillGradient !== null &&
+              typeof params.fillGradient === 'object';
+            const fillType: LayerFillType | undefined =
+              params.fillType === 'gradient' || params.fillType === 'solid'
+                ? params.fillType
+                : hasFillGradient
+                  ? 'gradient'
+                  : undefined;
             layer = createTextLayer({
               name: customName,
               ...(typeof params.text === 'string' ? { text: params.text } : {}),
@@ -389,6 +408,16 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
               ...(typeof params.fontSize === 'number' ? { fontSize: params.fontSize } : {}),
               ...(typeof params.fontWeight === 'number' ? { fontWeight: params.fontWeight } : {}),
               ...(typeof params.color === 'string' ? { color: params.color } : {}),
+              ...(fillType ? { fillType } : {}),
+              ...(hasFillGradient
+                ? {
+                    fillGradient: normalizeLayerFillGradient(
+                      params.fillGradient,
+                      baseColor,
+                      altColor
+                    ),
+                  }
+                : {}),
               ...(typeof params.align === 'string'
                 ? { align: params.align as 'left' | 'center' | 'right' }
                 : {}),
@@ -405,9 +434,32 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
             const sKind = (typeof params.shapeKind === 'string'
               ? params.shapeKind
               : 'ellipse') as ShapeKind;
+            const baseFillColor =
+              typeof params.fillColor === 'string' ? params.fillColor : '#FF5CC8';
+            const altColor = baseFillColor.toLowerCase() === '#111111' ? '#FF5CC8' : '#111111';
+            const hasFillGradient =
+              params.fillGradient !== undefined &&
+              params.fillGradient !== null &&
+              typeof params.fillGradient === 'object';
+            const fillType: LayerFillType | undefined =
+              params.fillType === 'gradient' || params.fillType === 'solid'
+                ? params.fillType
+                : hasFillGradient
+                  ? 'gradient'
+                  : undefined;
             layer = createShapeLayer(sKind, {
               name: customName,
               ...(typeof params.fillColor === 'string' ? { fillColor: params.fillColor } : {}),
+              ...(fillType ? { fillType } : {}),
+              ...(hasFillGradient
+                ? {
+                    fillGradient: normalizeLayerFillGradient(
+                      params.fillGradient,
+                      baseFillColor,
+                      altColor
+                    ),
+                  }
+                : {}),
               ...(typeof params.strokeColor === 'string'
                 ? { strokeColor: params.strokeColor }
                 : {}),
@@ -552,6 +604,22 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
                 (target as unknown as Record<string, unknown>)[f] = patch[f];
               }
             }
+            const altColor = target.color.toLowerCase() === '#ff5cc8' ? '#111111' : '#FF5CC8';
+            if (patch.fillType === 'solid' || patch.fillType === 'gradient') {
+              target.fillType = patch.fillType;
+            }
+            if (patch.fillGradient && typeof patch.fillGradient === 'object') {
+              const mergedGrad = {
+                ...(target.fillGradient ?? createDefaultLayerFillGradient(target.color, altColor)),
+                ...(patch.fillGradient as Record<string, unknown>),
+              };
+              target.fillGradient = normalizeLayerFillGradient(mergedGrad, target.color, altColor);
+              if (patch.fillType === undefined && !target.fillType) {
+                target.fillType = 'gradient';
+              }
+            } else if (target.fillType === 'gradient' && !target.fillGradient) {
+              target.fillGradient = createDefaultLayerFillGradient(target.color, altColor);
+            }
           } else if (target.kind === 'shape') {
             const shapeFields = [
               'shapeKind',
@@ -568,6 +636,27 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
               if (f in patch && patch[f] !== undefined) {
                 (target as unknown as Record<string, unknown>)[f] = patch[f];
               }
+            }
+            const altColor = target.fillColor.toLowerCase() === '#111111' ? '#FF5CC8' : '#111111';
+            if (patch.fillType === 'solid' || patch.fillType === 'gradient') {
+              target.fillType = patch.fillType;
+            }
+            if (patch.fillGradient && typeof patch.fillGradient === 'object') {
+              const mergedGrad = {
+                ...(target.fillGradient ??
+                  createDefaultLayerFillGradient(target.fillColor, altColor)),
+                ...(patch.fillGradient as Record<string, unknown>),
+              };
+              target.fillGradient = normalizeLayerFillGradient(
+                mergedGrad,
+                target.fillColor,
+                altColor
+              );
+              if (patch.fillType === undefined && !target.fillType) {
+                target.fillType = 'gradient';
+              }
+            } else if (target.fillType === 'gradient' && !target.fillGradient) {
+              target.fillGradient = createDefaultLayerFillGradient(target.fillColor, altColor);
             }
           } else if (target.kind === 'html') {
             const htmlFields = ['elementId', 'width', 'height', 'fitMode'] as const;

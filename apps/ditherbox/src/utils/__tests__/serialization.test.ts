@@ -1,12 +1,14 @@
 import {
   GENERATOR_META,
   createBlankProject,
+  createDefaultLayerFillGradient,
   createDefaultMask,
   createGeneratorLayer,
   createGroupLayer,
   createHtmlLayer,
   createMaskGroupLayer,
   createShapeLayer,
+  createTextLayer,
   getEffectDefinition,
   parseAndValidateProject,
   serializeProject,
@@ -182,6 +184,61 @@ describe('Project Serialization & Built-In Samples', () => {
       expect(second.width).toBe(32);
       expect(second.height).toBe(4096);
       expect(second.fitMode).toBe('contain');
+    }
+  });
+
+  it('normalizes and round-trips ShapeLayer and TextLayer gradient fills while preserving v1 defaults', () => {
+    const proj = createBlankProject(1080, 1350, false);
+    const gradShape = createShapeLayer('polygon', {
+      fillColor: '#FF5CC8',
+      fillType: 'gradient',
+      fillGradient: {
+        kind: 'radial',
+        stops: [
+          { pos: 0, color: '#111111' },
+          { pos: 0.5, color: '#FF5CC8' },
+          { pos: 1, color: '#ECE6D8' },
+        ],
+        angle: 90,
+        center: { x: 0.4, y: 0.6 },
+        radius: 0.85,
+      },
+    });
+    const gradText = createTextLayer({
+      color: '#111111',
+      fillType: 'gradient',
+      fillGradient: createDefaultLayerFillGradient('#111111', '#FF5CC8', 'linear'),
+    });
+    const solidLegacyShape = createShapeLayer('rect', { fillColor: '#222222' });
+    delete solidLegacyShape.fillType;
+
+    proj.layers = [gradText, gradShape, solidLegacyShape];
+    const restored = parseAndValidateProject(serializeProject(proj));
+
+    const rText = restored.layers[0]!;
+    const rShape = restored.layers[1]!;
+    const rLegacy = restored.layers[2]!;
+
+    expect(rText.kind).toBe('text');
+    if (rText.kind === 'text') {
+      expect(rText.fillType).toBe('gradient');
+      expect(rText.fillGradient?.kind).toBe('linear');
+      expect(rText.fillGradient?.angle).toBe(135);
+    }
+
+    expect(rShape.kind).toBe('shape');
+    if (rShape.kind === 'shape') {
+      expect(rShape.fillType).toBe('gradient');
+      expect(rShape.fillGradient?.kind).toBe('radial');
+      expect(rShape.fillGradient?.center).toEqual({ x: 0.4, y: 0.6 });
+      expect(rShape.fillGradient?.radius).toBe(0.85);
+      expect(rShape.fillGradient?.stops).toHaveLength(3);
+    }
+
+    expect(rLegacy.kind).toBe('shape');
+    if (rLegacy.kind === 'shape') {
+      expect(rLegacy.fillType).toBeUndefined();
+      expect(rLegacy.fillGradient).toBeUndefined();
     }
   });
 });

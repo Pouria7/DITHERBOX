@@ -3,6 +3,9 @@ import { WebSocket } from 'ws';
 import {
   createDitherboxMcpServer,
   DEFAULT_STUDIO_URL,
+  fillGradientPatchSchema,
+  fillGradientSchema,
+  fillTypeSchema,
   getEffectsCatalog,
   getGeneratorsCatalog,
   getPalettesCatalog,
@@ -228,5 +231,41 @@ describe('StudioWsBridge & ditherbox-mcp', () => {
     bridges.push(bridge);
     const server = createDitherboxMcpServer(bridge);
     expect(server).toBeDefined();
+  });
+
+  it('validates fillType and fillGradient schemas for add_layer and update_layer', () => {
+    expect(fillTypeSchema.parse('solid')).toBe('solid');
+    expect(fillTypeSchema.parse('gradient')).toBe('gradient');
+    expect(() => fillTypeSchema.parse('pattern')).toThrow();
+
+    const parsedFull = fillGradientSchema.parse({
+      kind: 'radial',
+      stops: [
+        { pos: 0, color: '#111111' },
+        { pos: 1, color: '#FF5CC8' },
+      ],
+      center: { x: 0.5, y: 0.4 },
+      radius: 0.75,
+    });
+    expect(parsedFull.kind).toBe('radial');
+    expect(parsedFull.stops).toHaveLength(2);
+
+    const parsedPatch = fillGradientPatchSchema.parse({ angle: 45 });
+    expect(parsedPatch.angle).toBe(45);
+
+    expect(() =>
+      fillGradientSchema.parse({
+        kind: 'linear',
+        stops: [{ pos: 0, color: '#111111' }],
+      })
+    ).toThrow();
+    expect(() =>
+      fillGradientPatchSchema.parse({
+        stops: [
+          { pos: 1.5, color: '#111111' },
+          { pos: 1, color: '#FFFFFF' },
+        ],
+      })
+    ).toThrow();
   });
 });

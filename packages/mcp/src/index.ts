@@ -13,6 +13,9 @@ export {
 } from './protocol';
 export {
   createDitherboxMcpServer,
+  fillGradientPatchSchema,
+  fillGradientSchema,
+  fillTypeSchema,
   getEffectsCatalog,
   getGeneratorsCatalog,
   getPalettesCatalog,

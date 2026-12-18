@@ -1,5 +1,16 @@
-import { createDefaultMaskShape, defaultTransform } from '../layers/defaults';
-import type { BlendMode, Layer, MaskConfig, ProjectData } from '../types/project';
+import type { GradientStop } from '../effects/types';
+import {
+  createDefaultLayerFillGradient,
+  createDefaultMaskShape,
+  defaultTransform,
+} from '../layers/defaults';
+import type {
+  BlendMode,
+  Layer,
+  LayerFillGradient,
+  MaskConfig,
+  ProjectData,
+} from '../types/project';
 
 const VALID_MASK_SOURCES = new Set<MaskConfig['sourceType']>([
   'shape',
@@ -37,6 +48,59 @@ const VALID_BLENDS = new Set<BlendMode>([
   'luminosity',
   'add',
 ]);
+
+export function normalizeLayerFillGradient(
+  raw: unknown,
+  fallbackStartColor: string,
+  fallbackEndColor = '#FF5CC8'
+): LayerFillGradient {
+  const def = createDefaultLayerFillGradient(fallbackStartColor, fallbackEndColor);
+  if (!raw || typeof raw !== 'object') {
+    return def;
+  }
+  const g = raw as Record<string, unknown>;
+  const kind = g.kind === 'radial' ? 'radial' : 'linear';
+
+  const stops: GradientStop[] = [];
+  if (Array.isArray(g.stops)) {
+    for (const item of g.stops) {
+      if (!item || typeof item !== 'object') continue;
+      const st = item as Record<string, unknown>;
+      const color = typeof st.color === 'string' ? st.color.trim() : '';
+      if (!color) continue;
+      const rawPos = typeof st.pos === 'number' && Number.isFinite(st.pos) ? st.pos : 0;
+      stops.push({
+        pos: Math.max(0, Math.min(1, rawPos)),
+        color,
+      });
+    }
+  }
+
+  const rawAngle = typeof g.angle === 'number' && Number.isFinite(g.angle) ? g.angle : def.angle;
+  const angle = ((rawAngle % 360) + 360) % 360;
+
+  let center = def.center!;
+  if (g.center && typeof g.center === 'object') {
+    const cObj = g.center as Record<string, unknown>;
+    const cx = typeof cObj.x === 'number' && Number.isFinite(cObj.x) ? cObj.x : 0.5;
+    const cy = typeof cObj.y === 'number' && Number.isFinite(cObj.y) ? cObj.y : 0.5;
+    center = {
+      x: Math.max(0, Math.min(1, cx)),
+      y: Math.max(0, Math.min(1, cy)),
+    };
+  }
+
+  const rawRadius = typeof g.radius === 'number' && Number.isFinite(g.radius) ? g.radius : 0.65;
+  const radius = Math.max(0.1, Math.min(2.0, rawRadius));
+
+  return {
+    kind,
+    stops: stops.length >= 2 ? stops : def.stops,
+    angle,
+    center,
+    radius,
+  };
+}
 
 function normalizeLayer(raw: unknown): Layer {
   if (!raw || typeof raw !== 'object') {
@@ -133,6 +197,31 @@ function normalizeLayer(raw: unknown): Layer {
     copy.mask = normMask;
   } else {
     delete copy.mask;
+  }
+
+  if (copy.kind === 'shape' || copy.kind === 'text') {
+    const baseColor = copy.kind === 'shape' ? copy.fillColor : copy.color;
+    const altColor = baseColor.toLowerCase() === '#ff5cc8' ? '#111111' : '#FF5CC8';
+    const hasGradientObj = Boolean(obj.fillGradient && typeof obj.fillGradient === 'object');
+
+    if (obj.fillType === 'gradient') {
+      copy.fillType = 'gradient';
+      copy.fillGradient = normalizeLayerFillGradient(obj.fillGradient, baseColor, altColor);
+    } else if (obj.fillType === 'solid') {
+      copy.fillType = 'solid';
+      if (hasGradientObj) {
+        copy.fillGradient = normalizeLayerFillGradient(obj.fillGradient, baseColor, altColor);
+      } else {
+        delete copy.fillGradient;
+      }
+    } else {
+      delete copy.fillType;
+      if (hasGradientObj) {
+        copy.fillGradient = normalizeLayerFillGradient(obj.fillGradient, baseColor, altColor);
+      } else {
+        delete copy.fillGradient;
+      }
+    }
   }
 
   if (copy.kind === 'html') {

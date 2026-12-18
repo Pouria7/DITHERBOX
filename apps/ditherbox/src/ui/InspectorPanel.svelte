@@ -3,11 +3,14 @@
     BLEND_MODES,
     GENERATOR_LIST,
     GENERATOR_META,
+    createDefaultLayerFillGradient,
     getDefaultParams,
     type BlendMode,
     type GeneratorKind,
     type HtmlLayer,
     type ImageLayer,
+    type LayerFillGradient,
+    type LayerFillType,
     type ShapeKind,
     type ShapeLayer,
     type TextLayer,
@@ -16,6 +19,7 @@
   import { ui } from '../stores/ui.svelte';
   import EffectStack from './EffectStack.svelte';
   import ColorControl from './controls/ColorControl.svelte';
+  import FillControl from './controls/FillControl.svelte';
   import ParamControl from './controls/ParamControl.svelte';
   import SliderControl from './controls/SliderControl.svelte';
 
@@ -78,6 +82,36 @@
     } else {
       project.commit(apply);
     }
+  }
+
+  function setTextFillType(nextType: LayerFillType): void {
+    if (!layer || layer.kind !== 'text') return;
+    project.commit(() => {
+      layer.fillType = nextType;
+      if (nextType === 'gradient' && !layer.fillGradient) {
+        const alt = layer.color.toLowerCase() === '#ff5cc8' ? '#111111' : '#FF5CC8';
+        layer.fillGradient = createDefaultLayerFillGradient(layer.color, alt);
+      }
+    });
+  }
+
+  function setShapeFillType(nextType: LayerFillType): void {
+    if (!layer || layer.kind !== 'shape') return;
+    project.commit(() => {
+      layer.fillType = nextType;
+      if (nextType === 'gradient' && !layer.fillGradient) {
+        const alt = layer.fillColor.toLowerCase() === '#111111' ? '#FF5CC8' : '#111111';
+        layer.fillGradient = createDefaultLayerFillGradient(layer.fillColor, alt);
+      }
+    });
+  }
+
+  function updateTextGradient(next: LayerFillGradient, coalesce = true): void {
+    updateTextField('fillGradient', next, coalesce);
+  }
+
+  function updateShapeGradient(next: LayerFillGradient, coalesce = true): void {
+    updateShapeField('fillGradient', next, coalesce);
   }
 
   function updateHtmlField<K extends keyof HtmlLayer>(key: K, value: HtmlLayer[K], coalesce = false): void {
@@ -469,11 +503,15 @@
               </div>
             </div>
 
-            <ColorControl
-              id="txt-color"
+            <FillControl
+              id="txt-fill"
               label="Text Fill"
-              value={layer.color}
-              onchange={(c) => updateTextField('color', c, true)}
+              fillType={layer.fillType ?? 'solid'}
+              solidColor={layer.color}
+              fillGradient={layer.fillGradient}
+              onChangeFillType={setTextFillType}
+              onChangeSolidColor={(c) => updateTextField('color', c, true)}
+              onChangeGradient={updateTextGradient}
             />
 
             <SliderControl
@@ -574,11 +612,15 @@
               />
             {/if}
 
-            <ColorControl
+            <FillControl
               id="shp-fill"
               label="Fill"
-              value={layer.fillColor}
-              onchange={(c) => updateShapeField('fillColor', c, true)}
+              fillType={layer.fillType ?? 'solid'}
+              solidColor={layer.fillColor}
+              fillGradient={layer.fillGradient}
+              onChangeFillType={setShapeFillType}
+              onChangeSolidColor={(c) => updateShapeField('fillColor', c, true)}
+              onChangeGradient={updateShapeGradient}
             />
             <SliderControl
               id="shp-sw"

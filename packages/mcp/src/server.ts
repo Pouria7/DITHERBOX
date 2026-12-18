@@ -44,6 +44,34 @@ function toolError(err: unknown) {
   };
 }
 
+export const fillTypeSchema = z.enum(['solid', 'gradient']);
+
+const gradientStopSchema = z.object({
+  pos: z.number().min(0).max(1),
+  color: z.string().min(1),
+});
+
+const gradientCenterSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+});
+
+export const fillGradientSchema = z.object({
+  kind: z.enum(['linear', 'radial']).optional(),
+  stops: z.array(gradientStopSchema).min(2),
+  angle: z.number().optional(),
+  center: gradientCenterSchema.optional(),
+  radius: z.number().min(0.1).max(2.0).optional(),
+});
+
+export const fillGradientPatchSchema = z.object({
+  kind: z.enum(['linear', 'radial']).optional(),
+  stops: z.array(gradientStopSchema).min(2).optional(),
+  angle: z.number().optional(),
+  center: gradientCenterSchema.optional(),
+  radius: z.number().min(0.1).max(2.0).optional(),
+});
+
 export function getEffectsCatalog(category?: string, query?: string) {
   const q = query?.trim().toLowerCase() ?? '';
   const items = EFFECT_LIST.filter((ef) => {
@@ -327,6 +355,10 @@ export function createDitherboxMcpServer(bridge: StudioWsBridge): McpServer {
         fontSize: z.number().optional(),
         fontWeight: z.number().optional(),
         color: z.string().optional(),
+        fillType: fillTypeSchema.optional().describe("Fill mode for text or shape layers ('solid' | 'gradient')"),
+        fillGradient: fillGradientSchema
+          .optional()
+          .describe('Gradient fill configuration for text or shape layers'),
         align: z.enum(['left', 'center', 'right']).optional(),
         strokeColor: z.string().optional(),
         strokeWidth: z.number().optional(),
@@ -358,16 +390,42 @@ export function createDitherboxMcpServer(bridge: StudioWsBridge): McpServer {
     'update_layer',
     {
       description:
-        'Update properties of an existing layer (transform, opacity, blendMode, generatorParams, text, shape, group mask settings, etc.).',
+        'Update properties of an existing layer (transform, opacity, blendMode, generatorParams, text, shape, fillType, fillGradient, group mask settings, etc.).',
       inputSchema: {
         layerId: z.string(),
-        patch: z.record(z.unknown()),
+        fillType: fillTypeSchema.optional().describe("Shortcut to update fillType ('solid' | 'gradient') on text/shape layers"),
+        fillGradient: fillGradientPatchSchema
+          .optional()
+          .describe('Shortcut to update or patch fillGradient on text/shape layers'),
+        patch: z
+          .record(z.unknown())
+          .optional()
+          .describe('Partial layer property patch (also supports fillType and fillGradient)'),
       },
     },
-    async (args) => {
+    async ({ layerId, fillType, fillGradient, patch }) => {
       try {
+        if (patch && 'fillType' in patch && patch.fillType !== undefined) {
+          fillTypeSchema.parse(patch.fillType);
+        }
+        if (patch && 'fillGradient' in patch && patch.fillGradient !== undefined) {
+          fillGradientPatchSchema.parse(patch.fillGradient);
+        }
+        const hasOverrides = fillType !== undefined || fillGradient !== undefined;
+        const mergedPatch =
+          patch || hasOverrides
+            ? {
+                ...(patch ?? {}),
+                ...(fillType !== undefined ? { fillType } : {}),
+                ...(fillGradient !== undefined ? { fillGradient } : {}),
+              }
+            : undefined;
         return jsonText(
-          await bridge.call('update_layer', args, { operationLabel: 'update_layer' })
+          await bridge.call(
+            'update_layer',
+            { layerId, patch: mergedPatch },
+            { operationLabel: 'update_layer' }
+          )
         );
       } catch (err) {
         return toolError(err);

@@ -538,7 +538,12 @@ export class Compositor {
     if (layer.kind === 'generator') {
       baseFbo = this.renderGeneratorFbo(layer, timeSec, w, h);
     } else if (layer.kind === 'shape') {
-      baseFbo = this.renderShapeFbo(layer, project.width, project.height, w, h);
+      if (layer.fillType === 'gradient') {
+        const tex = this.rasterizer.getShapeTexture(layer, project.width, project.height, w, h);
+        baseFbo = this.applyTransformToTexture(tex, layer.transform, project.width, w, h);
+      } else {
+        baseFbo = this.renderShapeFbo(layer, project.width, project.height, w, h);
+      }
     } else if (layer.kind === 'text') {
       const tex = this.rasterizer.getTextTexture(layer, project.width, project.height, w, h);
       baseFbo = this.applyTransformToTexture(tex, layer.transform, project.width, w, h);
@@ -570,9 +575,11 @@ export class Compositor {
 
     if (!baseFbo) return null;
 
-    // Apply transform for GPU-generated/group layers when non-identity
+    // Apply transform for GPU-generated/group/solid-SDF-shape layers when non-identity
     if (
-      (layer.kind === 'generator' || layer.kind === 'shape' || layer.kind === 'group') &&
+      (layer.kind === 'generator' ||
+        layer.kind === 'group' ||
+        (layer.kind === 'shape' && layer.fillType !== 'gradient')) &&
       !isIdentityTransform(layer.transform)
     ) {
       const transformed = this.applyTransformToTexture(

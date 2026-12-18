@@ -1,5 +1,14 @@
 import type { ResolvedAssets, Surface2D } from '../platform';
-import type { HtmlLayer, ImageLayer, Layer, ProjectData, TextLayer } from '../types/project';
+import type {
+  HtmlLayer,
+  ImageLayer,
+  Layer,
+  LayerFillGradient,
+  LayerFillType,
+  ProjectData,
+  ShapeLayer,
+  TextLayer,
+} from '../types/project';
 import type { GLContext } from './GLContext';
 
 export interface BindElementOptions {
@@ -88,6 +97,93 @@ function computeFitRect(
     return { dw: boxW, dh: boxH };
   }
   return { dw: srcW, dh: srcH };
+}
+
+export interface FillBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface CanvasFillOptions {
+  fillType?: LayerFillType;
+  fillGradient?: LayerFillGradient;
+  solidColor: string;
+}
+
+/**
+ * Resolves a Canvas2D fillStyle (solid color string or CanvasGradient) for TextLayer and ShapeLayer.
+ */
+export function resolveCanvasFillStyle(
+  c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  options: CanvasFillOptions,
+  bounds: FillBounds
+): string | CanvasGradient {
+  const grad = options.fillGradient;
+  if (options.fillType !== 'gradient' || !grad || !Array.isArray(grad.stops)) {
+    return options.solidColor;
+  }
+
+  const validStops = grad.stops
+    .filter((s) => s && typeof s.color === 'string' && s.color.trim().length > 0)
+    .map((s) => ({
+      pos: Math.max(0, Math.min(1, Number.isFinite(s.pos) ? s.pos : 0)),
+      color: s.color,
+    }))
+    .sort((a, b) => a.pos - b.pos);
+
+  if (validStops.length === 0) {
+    return options.solidColor;
+  }
+
+  const w = Math.max(1, bounds.width);
+  const h = Math.max(1, bounds.height);
+
+  let canvasGrad: CanvasGradient;
+  if (grad.kind === 'radial') {
+    const cx = bounds.x + (grad.center?.x ?? 0.5) * w;
+    const cy = bounds.y + (grad.center?.y ?? 0.5) * h;
+    const radiusScale = Math.max(0.01, Number.isFinite(grad.radius) ? (grad.radius as number) : 0.65);
+    const r = Math.max(1, Math.max(w, h) * radiusScale);
+    canvasGrad = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+  } else {
+    const angleDeg = Number.isFinite(grad.angle) ? grad.angle : 135;
+    const rad = (angleDeg * Math.PI) / 180;
+    const dx = Math.cos(rad);
+    const dy = Math.sin(rad);
+    const halfLen = Math.max(0.5, (Math.abs(dx) * w + Math.abs(dy) * h) * 0.5);
+    const cx = bounds.x + w * 0.5;
+    const cy = bounds.y + h * 0.5;
+    canvasGrad = c.createLinearGradient(
+      cx - dx * halfLen,
+      cy - dy * halfLen,
+      cx + dx * halfLen,
+      cy + dy * halfLen
+    );
+  }
+
+  for (const stop of validStops) {
+    canvasGrad.addColorStop(stop.pos, stop.color);
+  }
+
+  return canvasGrad;
+}
+
+function serializeFillHash(fillType?: LayerFillType, fillGradient?: LayerFillGradient): string {
+  if (fillType !== 'gradient' || !fillGradient) {
+    return 'solid';
+  }
+  const stops = Array.isArray(fillGradient.stops)
+    ? fillGradient.stops
+        .map((s) => `${(Number.isFinite(s.pos) ? s.pos : 0).toFixed(4)}:${s.color}`)
+        .join(',')
+    : '';
+  const cx = fillGradient.center?.x ?? 0.5;
+  const cy = fillGradient.center?.y ?? 0.5;
+  const rad = fillGradient.radius ?? 0.65;
+  const ang = Number.isFinite(fillGradient.angle) ? fillGradient.angle : 135;
+  return `gradient:${fillGradient.kind}:${ang}:${cx}:${cy}:${rad}:${stops}`;
 }
 
 function drawRoundedPath(
@@ -207,11 +303,38 @@ export class LayerRasterizer {
       layer.lineHeight,
       layer.align,
       layer.color,
+      serializeFillHash(layer.fillType, layer.fillGradient),
       layer.italic ? 1 : 0,
       layer.uppercase ? 1 : 0,
       layer.maxWidth,
       layer.strokeColor,
       layer.strokeWidth,
+    ].join('|');
+  }
+
+  private getShapeHash(
+    layer: ShapeLayer,
+    logicalW: number,
+    logicalH: number,
+    pixelW: number,
+    pixelH: number
+  ): string {
+    return [
+      'shape',
+      logicalW,
+      logicalH,
+      pixelW,
+      pixelH,
+      layer.shapeKind,
+      layer.fillColor,
+      serializeFillHash(layer.fillType, layer.fillGradient),
+      layer.strokeColor,
+      layer.strokeWidth,
+      layer.width,
+      layer.height,
+      layer.cornerRadius,
+      layer.sides,
+      layer.innerRadius,
     ].join('|');
   }
 
@@ -257,7 +380,6 @@ export class LayerRasterizer {
       const fontStyle = layer.italic ? 'italic' : 'normal';
       c.font = `${fontStyle} ${layer.fontWeight} ${layer.fontSize}px "${layer.fontFamily}", sans-serif`;
       c.textBaseline = 'top';
-      c.fillStyle = layer.color;
 
       const paragraphs = rawText.split('\n');
       const lines: string[] = [];
@@ -297,8 +419,10 @@ export class LayerRasterizer {
       const startY = logicalH * 0.5 - totalHeight * 0.5;
       const blockLeft = logicalW * 0.5 - containerWidth * 0.5;
 
+      const lineXs: number[] = [];
+      let minX = Number.POSITIVE_INFINITY;
+      let maxX = Number.NEGATIVE_INFINITY;
       for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]!;
         const lw = lineWidths[i]!;
         let x = blockLeft;
         if (layer.align === 'center') {
@@ -306,6 +430,31 @@ export class LayerRasterizer {
         } else if (layer.align === 'right') {
           x = blockLeft + (containerWidth - lw);
         }
+        lineXs.push(x);
+        if (lw > 0) {
+          minX = Math.min(minX, x);
+          maxX = Math.max(maxX, x + lw);
+        }
+      }
+
+      const textBounds: FillBounds =
+        minX < maxX
+          ? { x: minX, y: startY, width: maxX - minX, height: totalHeight }
+          : { x: blockLeft, y: startY, width: Math.max(1, containerWidth), height: totalHeight };
+
+      c.fillStyle = resolveCanvasFillStyle(
+        c,
+        {
+          fillType: layer.fillType,
+          fillGradient: layer.fillGradient,
+          solidColor: layer.color,
+        },
+        textBounds
+      );
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]!;
+        const x = lineXs[i]!;
         const y = startY + i * linePx;
 
         if (Math.abs(layer.letterSpacing) < 0.1) {
@@ -330,6 +479,130 @@ export class LayerRasterizer {
           }
         }
       }
+      c.restore();
+    }
+
+    if (cached) {
+      this.ctx.updateTextureFromSource(cached.tex, this.canvas2d, { flipY: true });
+      cached.hash = hash;
+      return cached.tex;
+    }
+
+    const tex = this.ctx.createTextureFromSource(this.canvas2d, {
+      flipY: true,
+      repeat: false,
+      linear: true,
+    });
+    this.layerCache.set(layer.id, { tex, hash });
+    return tex;
+  }
+
+  getShapeTexture(
+    layer: ShapeLayer,
+    logicalW: number,
+    logicalH: number,
+    pixelW = logicalW,
+    pixelH = logicalH
+  ): WebGLTexture {
+    const hash = this.getShapeHash(layer, logicalW, logicalH, pixelW, pixelH);
+    const cached = this.layerCache.get(layer.id);
+    if (cached && cached.hash === hash) {
+      return cached.tex;
+    }
+
+    this.canvas2d.width = pixelW;
+    this.canvas2d.height = pixelH;
+    const c = this.canvas2d.getContext('2d') as
+      | CanvasRenderingContext2D
+      | OffscreenCanvasRenderingContext2D
+      | null;
+    if (c) {
+      c.save();
+      c.clearRect(0, 0, pixelW, pixelH);
+      const sx = pixelW / Math.max(logicalW, 1);
+      const sy = pixelH / Math.max(logicalH, 1);
+      c.scale(sx, sy);
+
+      const cx = logicalW * 0.5;
+      const cy = logicalH * 0.5;
+      const shapeW = Math.max(2, layer.width);
+      const shapeH = Math.max(2, layer.height);
+      const halfW = shapeW * 0.5;
+      const halfH = shapeH * 0.5;
+
+      const fillOptions: CanvasFillOptions = {
+        fillType: layer.fillType,
+        fillGradient: layer.fillGradient,
+        solidColor: layer.fillColor,
+      };
+
+      if (layer.shapeKind === 'line') {
+        const thickness = Math.max(layer.strokeWidth, 4);
+        const lineBounds: FillBounds = {
+          x: cx - halfW,
+          y: cy - thickness * 0.5,
+          width: shapeW,
+          height: thickness,
+        };
+        c.beginPath();
+        c.moveTo(cx - halfW, cy);
+        c.lineTo(cx + halfW, cy);
+        c.lineCap = 'round';
+        c.lineWidth = thickness;
+        c.strokeStyle = resolveCanvasFillStyle(c, fillOptions, lineBounds);
+        c.stroke();
+      } else {
+        const shapeBounds: FillBounds = {
+          x: cx - halfW,
+          y: cy - halfH,
+          width: shapeW,
+          height: shapeH,
+        };
+
+        if (layer.shapeKind === 'rect') {
+          drawRoundedPath(c, shapeBounds.x, shapeBounds.y, shapeW, shapeH, layer.cornerRadius);
+        } else if (layer.shapeKind === 'ellipse') {
+          c.beginPath();
+          c.ellipse(cx, cy, halfW, halfH, 0, 0, Math.PI * 2);
+          c.closePath();
+        } else if (layer.shapeKind === 'polygon') {
+          const n = Math.max(3, Math.round(layer.sides));
+          c.beginPath();
+          for (let i = 0; i < n; i++) {
+            const theta = Math.PI / n + i * ((Math.PI * 2) / n);
+            const vx = cx + Math.sin(theta) * halfW;
+            const vy = cy - Math.cos(theta) * halfH;
+            if (i === 0) c.moveTo(vx, vy);
+            else c.lineTo(vx, vy);
+          }
+          c.closePath();
+        } else {
+          const n = Math.max(3, Math.round(layer.sides));
+          const inner = Math.max(0.1, Math.min(0.95, layer.innerRadius));
+          const count = n * 2;
+          c.beginPath();
+          for (let i = 0; i < count; i++) {
+            const theta = (i + 1) * (Math.PI / n);
+            const rScale = i % 2 === 0 ? 1 : inner;
+            const vx = cx + Math.sin(theta) * halfW * rScale;
+            const vy = cy - Math.cos(theta) * halfH * rScale;
+            if (i === 0) c.moveTo(vx, vy);
+            else c.lineTo(vx, vy);
+          }
+          c.closePath();
+        }
+
+        c.fillStyle = resolveCanvasFillStyle(c, fillOptions, shapeBounds);
+        c.fill();
+
+        if (layer.strokeWidth > 0.1) {
+          c.lineWidth = layer.strokeWidth;
+          c.lineJoin = 'round';
+          c.strokeStyle = layer.strokeColor;
+          c.stroke();
+        }
+      }
+
       c.restore();
     }
 

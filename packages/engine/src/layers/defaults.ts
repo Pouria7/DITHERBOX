@@ -9,6 +9,8 @@ import type {
   HtmlLayer,
   ImageLayer,
   Layer,
+  LayerFillGradient,
+  LayerFillGradientKind,
   MaskConfig,
   MaskShapeConfig,
   ProjectData,
@@ -27,6 +29,23 @@ export function nextId(prefix = 'id'): string {
 
 export function defaultTransform(): Transform2D {
   return { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 };
+}
+
+export function createDefaultLayerFillGradient(
+  primaryColor = '#111111',
+  secondaryColor = '#FF5CC8',
+  kind: LayerFillGradientKind = 'linear'
+): LayerFillGradient {
+  return {
+    kind,
+    stops: [
+      { pos: 0, color: primaryColor },
+      { pos: 1, color: secondaryColor },
+    ],
+    angle: 135,
+    center: { x: 0.5, y: 0.5 },
+    radius: 0.65,
+  };
 }
 
 export function createDefaultMaskShape(): MaskShapeConfig {
@@ -93,7 +112,9 @@ export function createGeneratorLayer(
 }
 
 export function createTextLayer(overrides?: Partial<TextLayer>): TextLayer {
-  return {
+  const baseColor = overrides?.color ?? '#111111';
+  const altColor = baseColor.toLowerCase() === '#ff5cc8' ? '#111111' : '#FF5CC8';
+  const layer: TextLayer = {
     id: nextId('lyr'),
     name: overrides?.name ?? 'Text Layer',
     kind: 'text',
@@ -111,6 +132,7 @@ export function createTextLayer(overrides?: Partial<TextLayer>): TextLayer {
     lineHeight: 0.94,
     align: 'left',
     color: '#111111',
+    fillType: 'solid',
     italic: false,
     uppercase: false,
     maxWidth: 0,
@@ -118,6 +140,10 @@ export function createTextLayer(overrides?: Partial<TextLayer>): TextLayer {
     strokeWidth: 0,
     ...overrides,
   };
+  if (layer.fillType === 'gradient' && !layer.fillGradient) {
+    layer.fillGradient = createDefaultLayerFillGradient(baseColor, altColor);
+  }
+  return layer;
 }
 
 export function createImageLayer(
@@ -157,7 +183,9 @@ export function createShapeLayer(
     polygon: 'Polygon',
     star: 'Starburst',
   };
-  return {
+  const baseFillColor = overrides?.fillColor ?? '#FF5CC8';
+  const altColor = baseFillColor.toLowerCase() === '#111111' ? '#FF5CC8' : '#111111';
+  const layer: ShapeLayer = {
     id: nextId('lyr'),
     name: overrides?.name ?? labels[shapeKind],
     kind: 'shape',
@@ -169,6 +197,7 @@ export function createShapeLayer(
     effects: [],
     shapeKind,
     fillColor: '#FF5CC8',
+    fillType: 'solid',
     strokeColor: '#111111',
     strokeWidth: 0,
     width: 480,
@@ -178,6 +207,10 @@ export function createShapeLayer(
     innerRadius: 0.45,
     ...overrides,
   };
+  if (layer.fillType === 'gradient' && !layer.fillGradient) {
+    layer.fillGradient = createDefaultLayerFillGradient(baseFillColor, altColor);
+  }
+  return layer;
 }
 
 export function createAdjustmentLayer(name = 'Adjustment FX'): AdjustmentLayer {

@@ -33,7 +33,9 @@ export { GLContext, type CompiledProgram } from './engine/GLContext';
 export { FramebufferPool, type FramebufferHandle } from './engine/FramebufferPool';
 export {
   LayerRasterizer,
+  resolveCanvasFillStyle,
   type BindElementOptions,
+  type FillBounds,
   type HtmlInCanvasSupport,
 } from './engine/LayerRasterizer';
 export { PROCEDURAL_TEXTURE_PRESETS, type ProceduralTexturePreset } from './engine/proceduralTextures';
@@ -88,6 +90,7 @@ export {
 export {
   createAdjustmentLayer,
   createBlankProject,
+  createDefaultLayerFillGradient,
   createDefaultMask,
   createDefaultMaskShape,
   createEffectInstance,
@@ -114,6 +117,9 @@ export {
   type HtmlLayer,
   type ImageLayer,
   type Layer,
+  type LayerFillGradient,
+  type LayerFillGradientKind,
+  type LayerFillType,
   type MaskBitmapConfig,
   type MaskConfig,
   type MaskShapeConfig,
@@ -125,6 +131,7 @@ export {
 } from './types/project';
 
 export {
+  normalizeLayerFillGradient,
   normalizeProjectData,
   parseAndValidateProject,
   serializeProject,

@@ -1,4 +1,4 @@
-import type { EffectInstance, ParamValue } from '../effects/types';
+import type { EffectInstance, GradientStop, ParamValue, PointValue } from '../effects/types';
 
 export type BlendMode =
   | 'normal'
@@ -58,6 +58,20 @@ export type GeneratorKind =
   | 'flow-field';
 
 export type ShapeKind = 'rect' | 'ellipse' | 'line' | 'polygon' | 'star';
+
+export type LayerFillType = 'solid' | 'gradient';
+export type LayerFillGradientKind = 'linear' | 'radial';
+
+export interface LayerFillGradient {
+  kind: LayerFillGradientKind;
+  stops: GradientStop[];
+  /** Linear gradient angle in degrees (0..360), matching linear-gradient generator */
+  angle: number;
+  /** Radial gradient center in normalized 0..1 coordinates (default { x: 0.5, y: 0.5 }) */
+  center?: PointValue;
+  /** Radial gradient radius in normalized 0.1..2.0 units (default 0.65), matching radial-gradient generator */
+  radius?: number;
+}
 
 export interface Transform2D {
   /** Offset X in document pixels from canvas center */
@@ -130,6 +144,8 @@ export interface TextLayer extends BaseLayer {
   lineHeight: number;
   align: 'left' | 'center' | 'right';
   color: string;
+  fillType?: LayerFillType;
+  fillGradient?: LayerFillGradient;
   italic: boolean;
   uppercase: boolean;
   maxWidth: number; // 0 = auto single-line/explicit line breaks, >0 = wrap width in px
@@ -150,6 +166,8 @@ export interface ShapeLayer extends BaseLayer {
   kind: 'shape';
   shapeKind: ShapeKind;
   fillColor: string;
+  fillType?: LayerFillType;
+  fillGradient?: LayerFillGradient;
   strokeColor: string;
   strokeWidth: number;
   width: number;
