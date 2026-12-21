@@ -1,6 +1,6 @@
 {
   "name": "@anaspect/ditherbox-mcp",
-  "version": "0.1.3",
+  "version": "0.2.1",
   "description": "Local zero-config MCP server for controlling DITHERBOX Studio via WebSocket.",
   "license": "MIT",
   "author": "Pouria7",
