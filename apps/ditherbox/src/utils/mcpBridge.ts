@@ -16,6 +16,7 @@ import {
   normalizeLayerFillGradient,
   normalizeProjectData,
   parseAndValidateProject,
+  serializeProject,
   surfaceToBlob,
   type BlendMode,
   type DitherEngine,
@@ -35,6 +36,11 @@ import {
 } from '@anaspect/ditherbox-engine';
 import { clonePlain, project } from '../stores/project.svelte';
 import { ui } from '../stores/ui.svelte';
+import {
+  loadProjectFromBytes,
+  materializeProjectDataUrls,
+  packProjectBundle,
+} from './projectBundle';
 
 const DEFAULT_WS_PORT = 41937;
 
@@ -68,7 +74,10 @@ function resolveWsPort(): number | null {
 }
 
 async function blobToBase64(blob: Blob): Promise<string> {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
   const chunkSize = 0x4000;
   const parts: string[] = [];
   for (let i = 0; i < bytes.length; i += chunkSize) {
@@ -80,6 +89,33 @@ async function blobToBase64(blob: Blob): Promise<string> {
     parts.push(chunkStr);
   }
   return btoa(parts.join(''));
+}
+
+function base64ToBytes(base64: string): Uint8Array {
+  const bin = atob(base64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+function measureImageDimensions(src: string): Promise<{ width: number; height: number } | null> {
+  if (typeof Image === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.onload = () => {
+      resolve({
+        width: img.naturalWidth || 1024,
+        height: img.naturalHeight || 1024,
+      });
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
 function findLayerRecursive(layers: Layer[], id: string): Layer | null {
@@ -144,6 +180,12 @@ function summarizeLayer(layer: Layer): Record<string, unknown> {
     base.elementId = layer.elementId;
     base.width = layer.width;
     base.height = layer.height;
+  } else if (layer.kind === 'image') {
+    base.fileName = layer.fileName;
+    base.naturalWidth = layer.naturalWidth;
+    base.naturalHeight = layer.naturalHeight;
+    base.fitMode = layer.fitMode;
+    if (layer.mimeType) base.mimeType = layer.mimeType;
   } else if (layer.kind === 'group') {
     base.childCount = layer.children.length;
     base.maskGroup = Boolean(layer.maskGroup);
@@ -297,9 +339,30 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
       }
 
       case 'load_project': {
+        if (typeof params.fileBase64 === 'string') {
+          const bytes = base64ToBytes(params.fileBase64);
+          const loaded = loadProjectFromBytes(bytes);
+          project.loadProject(loaded.project, true);
+          ui.fitToStage(loaded.project.width, loaded.project.height);
+          syncEngineNow(engine);
+          if (engine) {
+            await engine.preload();
+            engine.renderFrame();
+          }
+          return {
+            name: loaded.project.name,
+            width: loaded.project.width,
+            height: loaded.project.height,
+            layerCount: loaded.project.layers.length,
+            selectedLayerId: project.selectedLayerId,
+            format: loaded.format,
+            assetCount: loaded.assetCount,
+          };
+        }
+
         const raw = params.project;
         if (raw === undefined) {
-          throw new Error('Missing "project" parameter.');
+          throw new Error('Missing "project" or "fileBase64" parameter.');
         }
         const parsed =
           typeof raw === 'string'
@@ -308,12 +371,66 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
         project.loadProject(parsed, true);
         ui.fitToStage(parsed.width, parsed.height);
         syncEngineNow(engine);
+        if (engine) {
+          await engine.preload();
+          engine.renderFrame();
+        }
         return {
           name: parsed.name,
           width: parsed.width,
           height: parsed.height,
           layerCount: parsed.layers.length,
           selectedLayerId: project.selectedLayerId,
+        };
+      }
+
+      case 'save_project': {
+        const format = params.format === 'v1-json' ? 'v1-json' : 'v2-zip';
+        const snap = clonePlain(project.data);
+
+        if (format === 'v1-json') {
+          const materialized = await materializeProjectDataUrls(snap);
+          materialized.version = 1;
+          const json = serializeProject(materialized);
+          const bytes = new TextEncoder().encode(json);
+          return {
+            base64: bytesToBase64(bytes),
+            format: 'v1-json',
+            byteLength: bytes.byteLength,
+            assetCount: 0,
+            projectName: snap.name,
+            layerCount: snap.layers.length,
+          };
+        }
+
+        let previewPng: Uint8Array | null = null;
+        if (engine) {
+          try {
+            const maxDim = 512;
+            const scale = Math.min(1, maxDim / Math.max(snap.width, snap.height, 1));
+            const w = Math.max(64, Math.round(snap.width * scale));
+            const h = Math.max(64, Math.round(snap.height * scale));
+            const previewBlob = await engine.toBlob({
+              projectOverride: snap,
+              time: ui.timeSec,
+              size: { width: w, height: h },
+              format: 'image/png',
+              transparentBackground: snap.transparentBackground,
+            });
+            previewPng = new Uint8Array(await previewBlob.arrayBuffer());
+          } catch {
+            previewPng = null;
+          }
+        }
+
+        const packed = await packProjectBundle(snap, { previewPng });
+        return {
+          base64: bytesToBase64(packed.bytes),
+          format: 'v2-zip',
+          byteLength: packed.bytes.byteLength,
+          assetCount: packed.assetCount,
+          projectName: snap.name,
+          layerCount: snap.layers.length,
         };
       }
 
@@ -508,10 +625,18 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
             }
             const fileName =
               typeof params.fileName === 'string' ? params.fileName : 'mcp-image.png';
-            const nw = typeof params.width === 'number' ? params.width : 1024;
-            const nh = typeof params.height === 'number' ? params.height : 1024;
+            let nw = typeof params.width === 'number' ? params.width : 0;
+            let nh = typeof params.height === 'number' ? params.height : 0;
+            if (!nw || !nh) {
+              const measured = await measureImageDimensions(dataUrl);
+              nw = nw || measured?.width || 1024;
+              nh = nh || measured?.height || 1024;
+            }
             layer = createImageLayer(dataUrl, fileName, nw, nh, {
               name: customName,
+              ...(typeof params.mimeType === 'string' && params.mimeType.trim()
+                ? { mimeType: params.mimeType.trim() }
+                : {}),
               ...(typeof params.fitMode === 'string'
                 ? { fitMode: params.fitMode as ImageLayer['fitMode'] }
                 : {}),
@@ -541,6 +666,10 @@ export function createStudioMcpBridge(getEngine: () => DitherEngine | null): () 
         const aboveSelected = params.aboveSelected !== false;
         project.addLayer(layer, aboveSelected);
         syncEngineNow(engine);
+        if (kind === 'image' && engine) {
+          await engine.preload();
+          engine.renderFrame();
+        }
         return { layerId: layer.id, layer: summarizeLayer(layer) };
       }
 

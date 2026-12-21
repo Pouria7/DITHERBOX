@@ -2,6 +2,7 @@ import { WebSocketServer, WebSocket, type RawData } from 'ws';
 import {
   DEFAULT_CONNECT_TIMEOUT_MS,
   DEFAULT_RPC_TIMEOUT_MS,
+  DEFAULT_WS_MAX_PAYLOAD_BYTES,
   DEFAULT_WS_PORT,
   type McpServerMessage,
   type StudioClientMessage,
@@ -37,6 +38,7 @@ export interface StudioWsBridgeOptions {
   host?: string;
   connectTimeoutMs?: number;
   launchCooldownMs?: number;
+  maxPayload?: number;
   launchStudio?: (url: string) => void;
 }
 
@@ -59,6 +61,7 @@ export class StudioWsBridge {
   private readonly requestedPort: number;
   private readonly connectTimeoutMs: number;
   private readonly launchCooldownMs: number;
+  private readonly maxPayload: number;
   private readonly launchStudio: (url: string) => void;
 
   private wss: WebSocketServer | null = null;
@@ -79,6 +82,7 @@ export class StudioWsBridge {
     this.boundPort = this.requestedPort;
     this.connectTimeoutMs = options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS;
     this.launchCooldownMs = options.launchCooldownMs ?? 5000;
+    this.maxPayload = options.maxPayload ?? DEFAULT_WS_MAX_PAYLOAD_BYTES;
     this.launchStudio = options.launchStudio ?? openUrlInBrowser;
   }
 
@@ -90,6 +94,7 @@ export class StudioWsBridge {
       const server = new WebSocketServer({
         host: this.host,
         port: this.requestedPort,
+        maxPayload: this.maxPayload,
       });
 
       const onError = (err: Error) => {

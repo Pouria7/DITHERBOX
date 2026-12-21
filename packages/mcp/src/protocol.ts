@@ -1,6 +1,7 @@
 export const DEFAULT_WS_PORT = 41937;
 export const DEFAULT_CONNECT_TIMEOUT_MS = 20_000;
 export const DEFAULT_RPC_TIMEOUT_MS = 30_000;
+export const DEFAULT_WS_MAX_PAYLOAD_BYTES = 64 * 1024 * 1024; // 64 MB
 
 export interface HelloMessage {
   type: 'hello';

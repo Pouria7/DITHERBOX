@@ -19,6 +19,10 @@ import {
   type ProjectData,
   type Transform2D,
 } from '@anaspect/ditherbox-engine';
+import {
+  collectReferencedObjectUrls,
+  revokeUnusedObjectUrls,
+} from '../utils/projectBundle';
 
 const MAX_HISTORY = 60;
 
@@ -108,13 +112,27 @@ class ProjectStore {
     this.renderVersion++;
   }
 
+  private cleanupUnusedObjectUrls(): void {
+    const active = collectReferencedObjectUrls([
+      this.data,
+      ...this.undoStack,
+      ...this.redoStack,
+    ]);
+    revokeUnusedObjectUrls(active);
+  }
+
   private pushHistorySnapshot(): void {
     this.undoStack.push(clonePlain(this.data));
-    if (this.undoStack.length > MAX_HISTORY) {
+    const trimmed = this.undoStack.length > MAX_HISTORY;
+    if (trimmed) {
       this.undoStack.shift();
     }
+    const hadRedo = this.redoStack.length > 0;
     this.redoStack = [];
     this.syncHistoryCounts();
+    if (trimmed || hadRedo) {
+      this.cleanupUnusedObjectUrls();
+    }
   }
 
   /** Record undo checkpoint immediately before discrete actions */
@@ -185,6 +203,7 @@ class ProjectStore {
     }
     this.data = structuredClone(next);
     this.selectedLayerId = this.data.layers[0]?.id ?? null;
+    this.cleanupUnusedObjectUrls();
     this.touch();
   }
 
@@ -220,6 +239,7 @@ class ProjectStore {
           ref.list[ref.index]?.id ?? ref.list[ref.index - 1]?.id ?? this.data.layers[0]?.id ?? null;
       }
     });
+    this.cleanupUnusedObjectUrls();
   }
 
   duplicateLayer(id: string): void {

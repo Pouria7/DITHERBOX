@@ -96,6 +96,8 @@ export interface MaskShapeConfig {
 
 export interface MaskBitmapConfig {
   dataUrl: string;
+  assetRef?: string;
+  mimeType?: string;
   fileName: string;
   naturalWidth: number;
   naturalHeight: number;
@@ -156,6 +158,8 @@ export interface TextLayer extends BaseLayer {
 export interface ImageLayer extends BaseLayer {
   kind: 'image';
   dataUrl: string;
+  assetRef?: string;
+  mimeType?: string;
   fileName: string;
   naturalWidth: number;
   naturalHeight: number;

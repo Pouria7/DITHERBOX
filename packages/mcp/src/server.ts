@@ -1,5 +1,5 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, resolve } from 'node:path';
 import {
   BLEND_MODES,
   EFFECT_CATEGORIES,
@@ -10,7 +10,18 @@ import {
 } from '@anaspect/ditherbox-engine';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { loadImageSource } from './imageLoader';
+import { DEFAULT_WS_MAX_PAYLOAD_BYTES } from './protocol';
 import { StudioWsBridge } from './wsBridge';
+
+interface SaveProjectResult {
+  base64: string;
+  format: 'v2-zip' | 'v1-json';
+  byteLength: number;
+  assetCount: number;
+  projectName: string;
+  layerCount: number;
+}
 
 interface VisualCaptureResult {
   base64: string;
@@ -257,15 +268,105 @@ export function createDitherboxMcpServer(bridge: StudioWsBridge): McpServer {
   server.registerTool(
     'load_project',
     {
-      description: 'Load and normalize a full .ditherbox.json ProjectData object or JSON string.',
+      description:
+        'Load a DITHERBOX project from a local filePath (.ditherbox v2 ZIP bundle or legacy .ditherbox.json v1) or an inline ProjectData JSON object/string.',
       inputSchema: {
-        project: z.union([z.string(), z.record(z.unknown())]),
+        project: z.union([z.string(), z.record(z.unknown())]).optional(),
+        filePath: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Local path to a .ditherbox (v2 ZIP) or .ditherbox.json (v1 JSON) file'),
       },
     },
-    async ({ project }) => {
+    async ({ project, filePath }) => {
       try {
-        const res = await bridge.call('load_project', { project }, { operationLabel: 'load_project' });
+        if (filePath) {
+          const resolved = resolve(filePath);
+          let info;
+          try {
+            info = await stat(resolved);
+          } catch (err) {
+            const code = (err as NodeJS.ErrnoException)?.code;
+            if (code === 'ENOENT') {
+              throw new Error(`Project file not found: "${resolved}"`);
+            }
+            throw err;
+          }
+          if (!info.isFile()) {
+            throw new Error(`Project path is not a file: "${resolved}"`);
+          }
+          if (info.size > DEFAULT_WS_MAX_PAYLOAD_BYTES) {
+            throw new Error(
+              `Project file exceeds WebSocket payload limit (${Math.round(DEFAULT_WS_MAX_PAYLOAD_BYTES / (1024 * 1024))} MB): "${resolved}"`
+            );
+          }
+          const buf = await readFile(resolved);
+          const res = await bridge.call(
+            'load_project',
+            {
+              fileBase64: buf.toString('base64'),
+              fileName: basename(resolved),
+            },
+            {
+              timeoutMs: 60_000,
+              operationLabel: 'load_project',
+            }
+          );
+          return jsonText(res);
+        }
+
+        if (project === undefined) {
+          throw new Error('Provide either "filePath" or "project" to load_project.');
+        }
+
+        const res = await bridge.call(
+          'load_project',
+          { project },
+          { timeoutMs: 60_000, operationLabel: 'load_project' }
+        );
         return jsonText(res);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    'save_project',
+    {
+      description:
+        'Pack the current Studio project in the browser and write it directly to savePath on disk (defaults to v2-zip .ditherbox bundle; also supports legacy v1-json).',
+      inputSchema: {
+        savePath: z.string().min(1).describe('Local file path to save the project bundle'),
+        format: z
+          .enum(['v2-zip', 'v1-json'])
+          .optional()
+          .describe('Project format: "v2-zip" (default) or legacy "v1-json"'),
+      },
+    },
+    async ({ savePath, format = 'v2-zip' }) => {
+      try {
+        const res = await bridge.call<SaveProjectResult>(
+          'save_project',
+          { format },
+          {
+            timeoutMs: 60_000,
+            operationLabel: 'save_project',
+          }
+        );
+        const bytes = Buffer.from(res.base64, 'base64');
+        const resolved = resolve(savePath);
+        await mkdir(dirname(resolved), { recursive: true });
+        await writeFile(resolved, bytes);
+        return jsonText({
+          savedTo: resolved,
+          format: res.format,
+          byteLength: bytes.byteLength,
+          assetCount: res.assetCount,
+          projectName: res.projectName,
+          layerCount: res.layerCount,
+        });
       } catch (err) {
         return toolError(err);
       }
@@ -329,6 +430,60 @@ export function createDitherboxMcpServer(bridge: StudioWsBridge): McpServer {
   // ── Layer & Effect Editing Tools ──
 
   server.registerTool(
+    'add_image',
+    {
+      description:
+        'Add an image layer to Studio from a local filePath, remote http/https url, or inline dataUrl without passing binary/base64 data through the LLM.',
+      inputSchema: {
+        filePath: z.string().optional().describe('Local image file path on disk'),
+        url: z.string().optional().describe('Remote http:// or https:// image URL'),
+        dataUrl: z.string().optional().describe('Inline data:image/...;base64,... fallback'),
+        name: z.string().optional().describe('Layer name (defaults to file basename)'),
+        fitMode: z
+          .enum(['contain', 'cover', 'stretch', 'original'])
+          .optional()
+          .describe('Image fit mode (default: "cover")'),
+        opacity: z.number().min(0).max(1).optional(),
+        blendMode: z.string().optional(),
+        transform: z
+          .object({
+            x: z.number().optional(),
+            y: z.number().optional(),
+            scaleX: z.number().optional(),
+            scaleY: z.number().optional(),
+            rotation: z.number().optional(),
+          })
+          .optional(),
+        aboveSelected: z.boolean().optional(),
+      },
+    },
+    async ({ filePath, url, dataUrl, name, fitMode = 'cover', opacity, blendMode, transform, aboveSelected }) => {
+      try {
+        const loaded = await loadImageSource({ filePath, url, dataUrl, name });
+        const res = await bridge.call(
+          'add_layer',
+          {
+            kind: 'image',
+            dataUrl: loaded.dataUrl,
+            mimeType: loaded.mimeType,
+            fileName: loaded.fileName,
+            name: loaded.name,
+            fitMode,
+            ...(opacity !== undefined ? { opacity } : {}),
+            ...(blendMode !== undefined ? { blendMode } : {}),
+            ...(transform !== undefined ? { transform } : {}),
+            ...(aboveSelected !== undefined ? { aboveSelected } : {}),
+          },
+          { timeoutMs: 60_000, operationLabel: 'add_image' }
+        );
+        return jsonText(res);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  server.registerTool(
     'add_layer',
     {
       description:
@@ -371,6 +526,8 @@ export function createDitherboxMcpServer(bridge: StudioWsBridge): McpServer {
         innerRadius: z.number().optional(),
         elementId: z.string().optional(),
         fitMode: z.enum(['contain', 'cover', 'stretch', 'original']).optional(),
+        filePath: z.string().optional().describe('Local image file path (for kind="image")'),
+        url: z.string().optional().describe('Remote http:// or https:// image URL (for kind="image")'),
         dataUrl: z.string().optional(),
         fileName: z.string().optional(),
         maskGroup: z.boolean().optional(),
@@ -378,6 +535,29 @@ export function createDitherboxMcpServer(bridge: StudioWsBridge): McpServer {
     },
     async (args) => {
       try {
+        if (args.kind === 'image' && (args.filePath || args.url || args.dataUrl)) {
+          const loaded = await loadImageSource({
+            filePath: args.filePath,
+            url: args.url,
+            dataUrl: args.dataUrl,
+            fileName: args.fileName,
+            name: args.name,
+          });
+          const { filePath: _fp, url: _u, ...rest } = args;
+          const res = await bridge.call(
+            'add_layer',
+            {
+              ...rest,
+              dataUrl: loaded.dataUrl,
+              mimeType: loaded.mimeType,
+              fileName: loaded.fileName,
+              name: loaded.name,
+            },
+            { timeoutMs: 60_000, operationLabel: 'add_layer:image' }
+          );
+          return jsonText(res);
+        }
+
         const res = await bridge.call('add_layer', args, { operationLabel: `add_layer:${args.kind}` });
         return jsonText(res);
       } catch (err) {

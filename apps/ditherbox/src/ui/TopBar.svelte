@@ -7,7 +7,7 @@
   import DitherLogo from './DitherLogo.svelte';
 
   interface Props {
-    onSaveJson?: () => void;
+    onSaveJson?: (legacyV1?: boolean) => void;
     onLoadJsonFile?: (file: File) => void;
     onOpenSamples?: () => void;
   }
@@ -205,10 +205,20 @@
       >
         NEW
       </button>
-      <button type="button" class="studio-btn" onclick={() => onSaveJson?.()} title="Save JSON Project">
+      <button
+        type="button"
+        class="studio-btn"
+        onclick={(e) => onSaveJson?.(e.shiftKey)}
+        title="Save Project (.ditherbox) — Shift+Click for legacy .ditherbox.json"
+      >
         SAVE
       </button>
-      <button type="button" class="studio-btn" onclick={() => jsonInputEl?.click()} title="Open JSON Project">
+      <button
+        type="button"
+        class="studio-btn"
+        onclick={() => jsonInputEl?.click()}
+        title="Open Project (.ditherbox / .json)"
+      >
         LOAD
       </button>
 
@@ -246,7 +256,7 @@
   <input
     bind:this={jsonInputEl}
     type="file"
-    accept=".json,application/json"
+    accept=".ditherbox,.json,application/zip,application/json"
     class="visually-hidden"
     onchange={handleJsonSelected}
   />

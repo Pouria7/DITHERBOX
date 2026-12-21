@@ -193,6 +193,12 @@ function normalizeLayer(raw: unknown): Layer {
             ? { ...defaultTransform(), ...(bObj.transform as object) }
             : defaultTransform(),
       };
+      if (typeof bObj.assetRef === 'string' && bObj.assetRef.trim()) {
+        normMask.bitmap.assetRef = bObj.assetRef.trim();
+      }
+      if (typeof bObj.mimeType === 'string' && bObj.mimeType.trim()) {
+        normMask.bitmap.mimeType = bObj.mimeType.trim();
+      }
     }
     copy.mask = normMask;
   } else {
@@ -221,6 +227,20 @@ function normalizeLayer(raw: unknown): Layer {
       } else {
         delete copy.fillGradient;
       }
+    }
+  }
+
+  if (copy.kind === 'image') {
+    copy.dataUrl = typeof obj.dataUrl === 'string' ? obj.dataUrl : '';
+    if (typeof obj.assetRef === 'string' && obj.assetRef.trim()) {
+      copy.assetRef = obj.assetRef.trim();
+    } else {
+      delete copy.assetRef;
+    }
+    if (typeof obj.mimeType === 'string' && obj.mimeType.trim()) {
+      copy.mimeType = obj.mimeType.trim();
+    } else {
+      delete copy.mimeType;
     }
   }
 

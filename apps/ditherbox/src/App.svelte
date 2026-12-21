@@ -1,12 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
-    parseAndValidateProject,
     serializeProject,
     type DitherEngine,
   } from '@anaspect/ditherbox-engine';
   import { project } from './stores/project.svelte';
   import { ui } from './stores/ui.svelte';
+  import {
+    loadProjectFromBytes,
+    materializeProjectDataUrls,
+    packProjectBundle,
+  } from './utils/projectBundle';
   import CanvasStage from './ui/CanvasStage.svelte';
   import InspectorPanel from './ui/InspectorPanel.svelte';
   import LayersPanel from './ui/LayersPanel.svelte';
@@ -103,7 +107,9 @@
     if (autosaveTimer) clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(() => {
       const snap = $state.snapshot(project.data);
-      void saveAutosaveProject(snap);
+      void materializeProjectDataUrls(snap)
+        .then((materialized) => saveAutosaveProject(materialized))
+        .catch(() => saveAutosaveProject(snap));
     }, 700);
   });
 
@@ -112,34 +118,86 @@
     return engine.validateAllShaders();
   }
 
-  function handleSaveJson(): void {
-    const json = serializeProject($state.snapshot(project.data));
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
+  async function capturePreviewPng(snap: typeof project.data): Promise<Uint8Array | null> {
+    if (!engine) return null;
+    try {
+      const maxDim = 512;
+      const scale = Math.min(1, maxDim / Math.max(snap.width, snap.height, 1));
+      const w = Math.max(64, Math.round(snap.width * scale));
+      const h = Math.max(64, Math.round(snap.height * scale));
+      const blob = await engine.toBlob({
+        projectOverride: snap,
+        time: ui.timeSec,
+        size: { width: w, height: h },
+        format: 'image/png',
+        transparentBackground: snap.transparentBackground,
+      });
+      return new Uint8Array(await blob.arrayBuffer());
+    } catch {
+      return null;
+    }
+  }
+
+  function handleSaveJson(legacyV1 = false): void {
+    const snap = $state.snapshot(project.data);
     const slug = project.data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'ditherbox';
-    a.download = `${slug}.ditherbox.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    ui.announce('Downloaded project JSON');
+
+    if (legacyV1) {
+      void materializeProjectDataUrls(snap)
+        .then((materialized) => {
+          const v1 = { ...materialized, version: 1 };
+          const json = serializeProject(v1);
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${slug}.ditherbox.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          ui.announce('Downloaded legacy project JSON (v1)');
+        })
+        .catch((err) => {
+          ui.announce(err instanceof Error ? err.message : 'Failed to save legacy JSON');
+        });
+      return;
+    }
+
+    void (async () => {
+      try {
+        const previewPng = await capturePreviewPng(snap);
+        const packed = await packProjectBundle(snap, { previewPng });
+        const copy = new Uint8Array(packed.bytes.byteLength);
+        copy.set(packed.bytes);
+        const blob = new Blob([copy], { type: 'application/zip' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${slug}.ditherbox`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        ui.announce(`Saved project bundle (${packed.assetCount} asset${packed.assetCount === 1 ? '' : 's'})`);
+      } catch (err) {
+        ui.announce(err instanceof Error ? err.message : 'Failed to save project bundle');
+      }
+    })();
   }
 
   function handleLoadJsonFile(file: File): void {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = parseAndValidateProject(String(reader.result ?? ''));
-        project.loadProject(parsed, true);
-        ui.fitToStage(parsed.width, parsed.height);
-        ui.announce(`Loaded project ${parsed.name}`);
-      } catch (err) {
+    void file
+      .arrayBuffer()
+      .then((buf) => {
+        const loaded = loadProjectFromBytes(new Uint8Array(buf));
+        project.loadProject(loaded.project, true);
+        ui.fitToStage(loaded.project.width, loaded.project.height);
+        ui.announce(`Loaded project ${loaded.project.name} (${loaded.format})`);
+      })
+      .catch((err) => {
         ui.announce(err instanceof Error ? err.message : 'Failed to parse project file');
-      }
-    };
-    reader.readAsText(file);
+      });
   }
 </script>
 
